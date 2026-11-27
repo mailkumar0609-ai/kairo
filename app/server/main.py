@@ -1,0 +1,230 @@
+"""Kairo clinical app: API + web UI.
+
+    uvicorn app.server.main:app --host 0.0.0.0 --port 8000
+
+Research prototype. Not a medical device.
+"""
+from __future__ import annotations
+
+import json
+import secrets
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from . import db
+from .engine import Engine
+
+ESCALATE_AFTER_MIN = 15   # unacknowledged alerts auto-escalate to doctors
+SNOOZE_H = 6              # no new alert for the same patient within this window
+NEWS2_ALERT = 7           # safety net: NEWS2 >= 7 always alerts, model or not
+VITAL_RANGES = {"HR": (20, 250), "SBP": (40, 280), "DBP": (20, 180), "MAP": (20, 200), "Resp": (4, 70),
+                "O2Sat": (50, 100), "Temp": (30, 43), "FiO2": (0.21, 1.0), "WBC": (0, 200), "Lactate": (0, 30),
+                "Creatinine": (0, 30), "Platelets": (0, 2000), "Glucose": (10, 1500), "BUN": (0, 300),
+                "Hgb": (2, 25), "Potassium": (1, 10), "Bilirubin_total": (0, 60), "pH": (6.5, 8.0)}
+
+app = FastAPI(title="Kairo", version="0.2.0")
+con = db.connect()
+engine = Engine()
+STATIC = Path(__file__).parent / "static"
+
+
+# ---------- auth ----------
+def current_user(authorization: str = Header(default="")) -> dict:
+    token = authorization.removeprefix("Bearer ").strip()
+    row = con.execute("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?", (token,)).fetchone()
+    if not row:
+        raise HTTPException(401, "Not signed in")
+    return dict(row)
+
+
+def require(*roles: str):
+    def dep(user: dict = Depends(current_user)) -> dict:
+        if user["role"] not in roles:
+            raise HTTPException(403, "Not allowed for your role")
+        return user
+    return dep
+
+
+class Login(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/api/login")
+def login(body: Login):
+    row = con.execute("SELECT * FROM users WHERE username=?", (body.username,)).fetchone()
+    if not row or db.hash_pw(body.password, row["salt"])[1] != row["pw_hash"]:
+        db.audit(con, None, "login_failed", {"username": body.username})
+        raise HTTPException(401, "Wrong username or password")
+    token = secrets.token_urlsafe(32)
+    con.execute("INSERT INTO sessions VALUES (?,?,?)", (token, row["id"], db.now()))
+    db.audit(con, row["id"], "login")
+    return {"token": token, "name": row["name"], "role": row["role"]}
+
+
+@app.get("/api/me")
+def me(user: dict = Depends(current_user)):
+    return {k: user[k] for k in ("username", "name", "role")} | {
+        "model": getattr(engine, "model_dir", None), "threshold": engine.threshold}
+
+
+# ---------- patients ----------
+class Admit(BaseModel):
+    bed: str
+    name: str
+    age: float = Field(ge=18, le=110)
+    gender: int = Field(ge=0, le=1)          # 0 female, 1 male (as in training data)
+    unit: str = "medical"                    # medical | surgical
+
+
+@app.post("/api/patients")
+def admit(body: Admit, user: dict = Depends(require("doctor", "admin"))):
+    if con.execute("SELECT 1 FROM patients WHERE bed=? AND discharged_at IS NULL", (body.bed,)).fetchone():
+        raise HTTPException(409, f"Bed {body.bed} is occupied")
+    cur = con.execute("INSERT INTO patients (bed,name,age,gender,unit,admitted_at) VALUES (?,?,?,?,?,?)",
+                      (body.bed, body.name, body.age, body.gender, body.unit, db.now()))
+    con.commit()
+    db.audit(con, user["id"], "admit", {"patient_id": cur.lastrowid, "bed": body.bed})
+    return {"id": cur.lastrowid}
+
+
+@app.post("/api/patients/{pid}/discharge")
+def discharge(pid: int, user: dict = Depends(require("doctor", "admin"))):
+    con.execute("UPDATE patients SET discharged_at=? WHERE id=?", (db.now(), pid))
+    con.execute("UPDATE alerts SET status='resolved', resolved_at=?, note='patient discharged' "
+                "WHERE patient_id=? AND status!='resolved'", (db.now(), pid))
+    con.commit()
+    db.audit(con, user["id"], "discharge", {"patient_id": pid})
+    return {"ok": True}
+
+
+def _patient(pid: int) -> dict:
+    p = con.execute("SELECT * FROM patients WHERE id=?", (pid,)).fetchone()
+    if not p:
+        raise HTTPException(404, "Patient not found")
+    return dict(p)
+
+
+class Observation(BaseModel):
+    values: dict[str, float]
+    ts: str | None = None   # ISO time; default now
+
+
+def rescore(pid: int) -> dict:
+    p = _patient(pid)
+    obs = [dict(r) for r in con.execute("SELECT ts,var,value FROM observations WHERE patient_id=? ORDER BY ts", (pid,))]
+    s = engine.score(obs, p["admitted_at"], p["age"], p["gender"], p["unit"])
+    ts = db.now()
+    con.execute("INSERT INTO scores (patient_id,ts,risk,news2,reasons) VALUES (?,?,?,?,?)",
+                (pid, ts, s["risk"], s["news2"], json.dumps(s["reasons"])))
+    high = (s["risk"] is not None and s["risk"] >= engine.threshold) or s["news2"] >= NEWS2_ALERT
+    recent = con.execute("SELECT 1 FROM alerts WHERE patient_id=? AND (status!='resolved' OR created_at>?)",
+                         (pid, (datetime.now(timezone.utc) - timedelta(hours=SNOOZE_H)).isoformat())).fetchone()
+    s["alert"] = False
+    if high and not recent:
+        con.execute("INSERT INTO alerts (patient_id,created_at,risk,news2,reasons) VALUES (?,?,?,?,?)",
+                    (pid, ts, s["risk"], s["news2"], json.dumps(s["reasons"])))
+        db.audit(con, None, "alert_created", {"patient_id": pid, "risk": s["risk"], "news2": s["news2"]})
+        s["alert"] = True
+    con.commit()
+    return s
+
+
+@app.post("/api/patients/{pid}/observations")
+def add_observations(pid: int, body: Observation, user: dict = Depends(require("nurse", "doctor", "admin"))):
+    p = _patient(pid)
+    if p["discharged_at"]:
+        raise HTTPException(400, "Patient is discharged")
+    vals = {k: v for k, v in body.values.items() if v is not None}
+    if "MAP" not in vals and "SBP" in vals and "DBP" in vals:
+        vals["MAP"] = round((vals["SBP"] + 2 * vals["DBP"]) / 3, 1)
+    for k, v in vals.items():
+        if k not in VITAL_RANGES:
+            raise HTTPException(422, f"Unknown measurement: {k}")
+        lo, hi = VITAL_RANGES[k]
+        if not lo <= v <= hi:
+            raise HTTPException(422, f"{k}={v} is outside the plausible range {lo}-{hi}. Please re-check.")
+    ts = body.ts or db.now()
+    con.executemany("INSERT INTO observations (patient_id,ts,var,value,user_id) VALUES (?,?,?,?,?)",
+                    [(pid, ts, k, v, user["id"]) for k, v in vals.items()])
+    db.audit(con, user["id"], "observations", {"patient_id": pid, "values": vals})
+    return rescore(pid)
+
+
+@app.get("/api/patients/{pid}")
+def patient_detail(pid: int, user: dict = Depends(current_user)):
+    p = _patient(pid)
+    obs = [dict(r) for r in con.execute("SELECT ts,var,value FROM observations WHERE patient_id=? ORDER BY ts", (pid,))]
+    scores = [dict(r) for r in con.execute("SELECT ts,risk,news2,reasons FROM scores WHERE patient_id=? ORDER BY ts", (pid,))]
+    return {"patient": p, "observations": obs, "scores": scores}
+
+
+# ---------- board + alerts ----------
+def _auto_escalate() -> None:
+    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=ESCALATE_AFTER_MIN)).isoformat()
+    for r in con.execute("SELECT id,patient_id FROM alerts WHERE status='open' AND created_at<?", (cutoff,)).fetchall():
+        con.execute("UPDATE alerts SET status='escalated', escalated_at=? WHERE id=?", (db.now(), r["id"]))
+        db.audit(con, None, "alert_auto_escalated", {"alert_id": r["id"], "patient_id": r["patient_id"]})
+    con.commit()
+
+
+@app.get("/api/board")
+def board(user: dict = Depends(current_user)):
+    _auto_escalate()
+    out = []
+    for p in con.execute("SELECT * FROM patients WHERE discharged_at IS NULL ORDER BY bed"):
+        p = dict(p)
+        s = con.execute("SELECT ts,risk,news2,reasons FROM scores WHERE patient_id=? ORDER BY id DESC LIMIT 1",
+                        (p["id"],)).fetchone()
+        latest = {r["var"]: r["value"] for r in con.execute(
+            "SELECT var,value FROM observations WHERE patient_id=? AND id IN "
+            "(SELECT MAX(id) FROM observations WHERE patient_id=? GROUP BY var)", (p["id"], p["id"]))}
+        last_obs = con.execute("SELECT MAX(ts) FROM observations WHERE patient_id=?", (p["id"],)).fetchone()[0]
+        a = con.execute("SELECT * FROM alerts WHERE patient_id=? AND status!='resolved' ORDER BY id DESC LIMIT 1",
+                        (p["id"],)).fetchone()
+        out.append({**p, "score": dict(s) | {"reasons": json.loads(s["reasons"])} if s else None,
+                    "latest": latest, "last_obs": last_obs, "alert": dict(a) if a else None})
+    out.sort(key=lambda r: -(r["score"]["risk"] or 0) if r["score"] else 0)
+    return {"patients": out, "threshold": engine.threshold}
+
+
+class Resolve(BaseModel):
+    note: str = ""
+
+
+@app.post("/api/alerts/{aid}/{action}")
+def alert_action(aid: int, action: str, body: Resolve | None = None, user: dict = Depends(current_user)):
+    a = con.execute("SELECT * FROM alerts WHERE id=?", (aid,)).fetchone()
+    if not a:
+        raise HTTPException(404, "Alert not found")
+    if action == "ack":
+        con.execute("UPDATE alerts SET status=CASE WHEN status='open' THEN 'acknowledged' ELSE status END, "
+                    "ack_by=?, ack_at=? WHERE id=?", (user["id"], db.now(), aid))
+    elif action == "escalate":
+        con.execute("UPDATE alerts SET status='escalated', escalated_at=? WHERE id=?", (db.now(), aid))
+    elif action == "resolve":
+        if user["role"] == "nurse":
+            raise HTTPException(403, "Only a doctor can resolve an alert")
+        con.execute("UPDATE alerts SET status='resolved', resolved_by=?, resolved_at=?, note=? WHERE id=?",
+                    (user["id"], db.now(), (body.note if body else ""), aid))
+    else:
+        raise HTTPException(400, "Unknown action")
+    con.commit()
+    db.audit(con, user["id"], f"alert_{action}", {"alert_id": aid, "patient_id": a["patient_id"]})
+    return {"ok": True}
+
+
+@app.get("/api/audit")
+def audit_log(limit: int = 200, user: dict = Depends(require("admin", "doctor"))):
+    rows = con.execute("SELECT a.ts, u.username, a.action, a.detail FROM audit a LEFT JOIN users u ON u.id=a.user_id "
+                       "ORDER BY a.id DESC LIMIT ?", (limit,))
+    return [dict(r) for r in rows]
+
+
+@app.get("/")
+def index():
+    return FileResponse(STATIC / "index.html")

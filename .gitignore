@@ -10,3 +10,5 @@ __pycache__/
 data
 models
 reports
+kairo.db
+demo_credentials.txt

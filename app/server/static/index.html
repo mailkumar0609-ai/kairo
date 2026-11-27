@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kairo — ICU early warning</title>
+<style>
+:root{--bg:#0f1720;--panel:#17212c;--line:#263443;--text:#e6edf3;--mute:#8b9bab;--red:#ef4444;--amber:#f59e0b;--green:#22c55e;--blue:#3b82f6}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header b{font-size:18px;letter-spacing:.5px}header .sp{flex:1}
+nav button,button{background:#223042;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}
+nav button.on{background:var(--blue);border-color:var(--blue)}button.red{background:var(--red);border-color:var(--red)}button.amber{background:#92400e;border-color:var(--amber)}
+main{padding:16px;max-width:1400px;margin:auto}.warn{font-size:12px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--green);border-radius:10px;padding:12px;cursor:pointer}
+.card.mid{border-left-color:var(--amber)}.card.high{border-left-color:var(--red)}.card.alerting{box-shadow:0 0 0 2px var(--red)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bed{font-weight:700;font-size:17px}
+.risk{font-size:28px;font-weight:700}.mute{color:var(--mute);font-size:13px}.chips span{display:inline-block;background:#223042;border-radius:6px;padding:2px 6px;margin:2px 2px 0 0;font-size:12px}
+.alert{margin-top:8px;padding:8px;border-radius:8px;background:#3b1111;border:1px solid var(--red)}.alert.acknowledged{background:#3a2a0a;border-color:var(--amber)}
+.alert .btns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.overdue{color:var(--amber)}
+form.panel,.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;max-width:640px}
+label{display:block;margin:10px 0 4px;color:var(--mute);font-size:13px}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b121a;color:var(--text);font:inherit;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.msg{margin-top:12px;padding:10px;border-radius:8px;background:#11283b}.msg.err{background:#3b1111}
+#login{max-width:360px;margin:12vh auto}.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
+.modal .panel{max-width:900px;width:95%;max-height:90vh;overflow:auto}svg{width:100%;height:160px;background:#0b121a;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
+details summary{cursor:pointer;color:var(--mute);margin-top:12px}
+@media(max-width:600px){.three{grid-template-columns:1fr 1fr}header{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const T = {
+ en:{board:"ICU board",chart:"Chart vitals",admit:"Admit",audit:"Audit log",logout:"Sign out",user:"Username",pass:"Password",signin:"Sign in",
+  risk:"Sepsis risk (6 h)",bed:"Bed",save:"Save & score",hr:"Heart rate (/min)",sbp:"Systolic BP",dbp:"Diastolic BP",resp:"Resp. rate (/min)",
+  spo2:"SpO2 (%)",temp:"Temperature (°C)",o2:"Oxygen",room:"Room air",lpm:"L/min oxygen",labs:"Lab results (optional)",
+  ack:"Acknowledge",esc:"Escalate to doctor",resolve:"Resolve",lastchart:"Last charted",ago:"ago",never:"never",due:"vitals due",
+  name:"Patient name",age:"Age",sex:"Sex",female:"Female",male:"Male",unit:"Unit",medical:"Medical ICU",surgical:"Surgical ICU",
+  discharge:"Discharge",reasons:"Why",nomodel:"No model loaded — NEWS2 only",alert:"ALERT",history:"Trend",disclaimer:"Research prototype — not a medical device. Clinical judgement always comes first."},
+ hi:{board:"आईसीयू बोर्ड",chart:"वाइटल दर्ज करें",admit:"भर्ती",audit:"ऑडिट लॉग",logout:"लॉग आउट",user:"यूज़रनेम",pass:"पासवर्ड",signin:"लॉग इन",
+  risk:"सेप्सिस जोखिम (6 घं.)",bed:"बेड",save:"सेव करें",hr:"हृदय गति (/मिनट)",sbp:"सिस्टोलिक बीपी",dbp:"डायस्टोलिक बीपी",resp:"श्वसन दर (/मिनट)",
+  spo2:"SpO2 (%)",temp:"तापमान (°C)",o2:"ऑक्सीजन",room:"सामान्य हवा",lpm:"ऑक्सीजन L/मिनट",labs:"लैब रिपोर्ट (वैकल्पिक)",
+  ack:"देख लिया",esc:"डॉक्टर को बताएं",resolve:"निपटाया",lastchart:"पिछली एंट्री",ago:"पहले",never:"कभी नहीं",due:"वाइटल बाकी",
+  name:"मरीज़ का नाम",age:"उम्र",sex:"लिंग",female:"महिला",male:"पुरुष",unit:"यूनिट",medical:"मेडिकल आईसीयू",surgical:"सर्जिकल आईसीयू",
+  discharge:"डिस्चार्ज",reasons:"कारण",nomodel:"मॉडल लोड नहीं — केवल NEWS2",alert:"चेतावनी",history:"ट्रेंड",disclaimer:"शोध प्रोटोटाइप — चिकित्सा उपकरण नहीं। हमेशा डॉक्टर का निर्णय पहले।"}};
+let lang = localStorage.getItem("lang")||"en", tok = sessionStorage.getItem("tok"), me=null, view="board", timer=null;
+const t = k => T[lang][k]||k, $ = s => document.querySelector(s), esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function api(path, opts={}){
+  const r = await fetch(path,{...opts,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok}});
+  if(r.status===401 && path!=="/api/login"){tok=null;sessionStorage.removeItem("tok");render();throw new Error("signed out")}
+  const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.detail||r.statusText); return j;
+}
+const ago = iso => { if(!iso) return [t("never"),99]; const h=(Date.now()-new Date(iso))/36e5; return [(h<1?Math.round(h*60)+" min":h.toFixed(1)+" h")+" "+t("ago"),h]; };
+function shell(body){
+  const tabs=["board","chart"].concat(me.role!=="nurse"?["admit","audit"]:[]);
+  $("#app").innerHTML=`<header><b>KAIRO</b><nav>${tabs.map(v=>`<button class="${v===view?"on":""}" onclick="go('${v}')">${t(v)}</button>`).join(" ")}</nav>
+   <span class="sp"></span><span class="mute">${esc(me.name)} · ${me.role}</span>
+   <button onclick="setLang()">${lang==="en"?"हिंदी":"English"}</button><button onclick="logout()">${t("logout")}</button></header>
+   <main>${body}<p class="warn">${t("disclaimer")}${me.model?"":" · "+t("nomodel")}</p></main>`;
+}
+function go(v){view=v;render()} function setLang(){lang=lang==="en"?"hi":"en";localStorage.setItem("lang",lang);render()}
+async function logout(){tok=null;sessionStorage.removeItem("tok");render()}
+
+async function render(){
+  clearInterval(timer);
+  if(!tok){ $("#app").innerHTML=`<form id="login" class="panel" onsubmit="doLogin(event)"><h2>KAIRO</h2>
+    <label>${t("user")}</label><input name="u" autocomplete="username" required><label>${t("pass")}</label><input name="p" type="password" autocomplete="current-password" required>
+    <p><button style="width:100%">${t("signin")}</button></p><div id="lmsg"></div></form>`; return; }
+  me = me || await api("/api/me");
+  if(view==="board") return renderBoard();
+  if(view==="chart") return renderChart();
+  if(view==="admit") return renderAdmit();
+  if(view==="audit") return renderAudit();
+}
+async function doLogin(e){e.preventDefault();const f=e.target;
+  try{const r=await api("/api/login",{method:"POST",body:JSON.stringify({username:f.u.value,password:f.p.value})});tok=r.token;sessionStorage.setItem("tok",tok);me=null;view=r.role==="nurse"?"chart":"board";render()}
+  catch(err){$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
+
+async function renderBoard(){
+  const b = await api("/api/board"), thr=b.threshold;
+  const cards = b.patients.map(p=>{
+    const s=p.score||{}, r=s.risk, lvl = r==null ? (s.news2>=7?"high":s.news2>=5?"mid":"") : (r>=thr?"high":r>=thr*0.6?"mid":"");
+    const [a,h]=ago(p.last_obs), L=p.latest, al=p.alert;
+    const alertHtml = al?`<div class="alert ${al.status}"><b>${t("alert")} · ${al.status}</b>
+      <div class="btns">${al.status==="open"?`<button class="amber" onclick="act(event,${al.id},'ack')">${t("ack")}</button>`:""}
+      ${al.status!=="escalated"?`<button class="red" onclick="act(event,${al.id},'escalate')">${t("esc")}</button>`:""}
+      ${me.role!=="nurse"?`<button onclick="act(event,${al.id},'resolve')">${t("resolve")}</button>`:""}</div></div>`:"";
+    return `<div class="card ${lvl} ${al&&al.status!=="acknowledged"?"alerting":""}" onclick="detail(${p.id})">
+      <div class="row"><span class="bed">${t("bed")} ${esc(p.bed)}</span><span class="mute">${esc(p.name)}, ${p.age|0}</span></div>
+      <div class="row"><span class="risk">${r==null?"–":Math.round(r*100)+"%"}</span><span>NEWS2 <b>${s.news2??"–"}</b></span></div>
+      <div class="mute">${t("risk")}</div>
+      <div class="chips">${(s.reasons||[]).map(x=>`<span>${esc(x)}</span>`).join("")}</div>
+      <div class="mute" style="margin-top:6px">HR ${L.HR??"–"} · BP ${L.SBP??"–"}/${L.DBP??"–"} · RR ${L.Resp??"–"} · SpO2 ${L.O2Sat??"–"} · T ${L.Temp??"–"}</div>
+      <div class="mute ${h>4?"overdue":""}">${t("lastchart")}: ${a}${h>4?" · "+t("due"):""}</div>${alertHtml}</div>`}).join("");
+  shell(`<div class="grid">${cards||'<p class="mute">No patients admitted.</p>'}</div>`);
+  timer=setInterval(()=>view==="board"&&!$(".modal")&&renderBoard(),30000);
+}
+async function act(e,id,a){e.stopPropagation();let body={};if(a==="resolve"){const n=prompt("Note / action taken:");if(n===null)return;body={note:n}}
+  try{await api(`/api/alerts/${id}/${a}`,{method:"POST",body:JSON.stringify(body)});renderBoard()}catch(err){alert(err.message)}}
+
+function spark(points,color,lo,hi,ref){ if(points.length<2) return `<svg viewBox="0 0 600 160"><text x="10" y="80" fill="#8b9bab">not enough data</text></svg>`;
+  const xs=points.map(p=>+new Date(p[0])),x0=Math.min(...xs),x1=Math.max(...xs)||x0+1, Y=v=>150-(v-lo)/(hi-lo)*140, X=x=>10+(x-x0)/(x1-x0||1)*580;
+  const d=points.map((p,i)=>(i?"L":"M")+X(xs[i]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");
+  return `<svg viewBox="0 0 600 160">${ref!=null?`<line x1="10" x2="590" y1="${Y(ref)}" y2="${Y(ref)}" stroke="#ef4444" stroke-dasharray="4"/>`:""}<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5"/></svg>`;}
+async function detail(id){
+  const d=await api(`/api/patients/${id}`), p=d.patient, me2=me;
+  const series=v=>d.observations.filter(o=>o.var===v).map(o=>[o.ts,o.value]);
+  const risk=d.scores.filter(s=>s.risk!=null).map(s=>[s.ts,s.risk]);
+  const div=document.createElement("div");div.className="modal";div.onclick=e=>{if(e.target===div)div.remove()};
+  div.innerHTML=`<div class="panel"><div class="row"><h3>${t("bed")} ${esc(p.bed)} — ${esc(p.name)}</h3><button onclick="this.closest('.modal').remove()">✕</button></div>
+   <b>${t("risk")}</b>${spark(risk,"#ef4444",0,1,null)}
+   <b>HR</b>${spark(series("HR"),"#3b82f6",30,180)}<b>SBP / MAP</b>${spark(series("SBP"),"#22c55e",50,200)}
+   <b>RR</b>${spark(series("Resp"),"#f59e0b",5,45)}<b>Temp</b>${spark(series("Temp"),"#e879f9",34,41)}
+   ${me2.role!=="nurse"?`<p><button class="red" onclick="discharge(${p.id})">${t("discharge")}</button></p>`:""}</div>`;
+  document.body.appendChild(div);
+}
+async function discharge(id){if(!confirm("Discharge this patient?"))return;await api(`/api/patients/${id}/discharge`,{method:"POST"});$(".modal").remove();renderBoard()}
+
+async function renderChart(){
+  const b=await api("/api/board");
+  const f=(k,n,step="1")=>`<div><label>${t(k)}</label><input name="${n}" type="number" step="${step}" inputmode="decimal"></div>`;
+  const lab=(n,l,step="0.1")=>`<div><label>${l}</label><input name="${n}" type="number" step="${step}" inputmode="decimal"></div>`;
+  shell(`<form class="panel" onsubmit="saveObs(event)"><label>${t("bed")}</label><select name="pid" required>${b.patients.map(p=>`<option value="${p.id}">${esc(p.bed)} — ${esc(p.name)}</option>`).join("")}</select>
+   <div class="three">${f("hr","HR")}${f("sbp","SBP")}${f("dbp","DBP")}${f("resp","Resp")}${f("spo2","O2Sat")}${f("temp","Temp","0.1")}</div>
+   <div class="two"><div><label>${t("o2")}</label><select name="o2mode" onchange="this.form.lpm.disabled=this.value==='room'"><option value="room">${t("room")}</option><option value="lpm">${t("lpm")}</option></select></div>
+   <div><label>${t("lpm")}</label><input name="lpm" type="number" step="0.5" disabled></div></div>
+   <details><summary>${t("labs")}</summary><div class="three">${lab("WBC","WBC (×10³/µL)")}${lab("Lactate","Lactate (mmol/L)")}${lab("Creatinine","Creatinine (mg/dL)")}
+   ${lab("Platelets","Platelets (×10³/µL)","1")}${lab("Glucose","Glucose (mg/dL)","1")}${lab("BUN","Urea/BUN (mg/dL)","1")}${lab("Hgb","Hb (g/dL)")}${lab("Potassium","K⁺ (mmol/L)")}${lab("Bilirubin_total","Bilirubin (mg/dL)")}</div></details>
+   <p><button style="width:100%;padding:14px">${t("save")}</button></p><div id="omsg"></div></form>`);
+}
+async function saveObs(e){e.preventDefault();const f=e.target, v={};
+  for(const n of ["HR","SBP","DBP","Resp","O2Sat","Temp","WBC","Lactate","Creatinine","Platelets","Glucose","BUN","Hgb","Potassium","Bilirubin_total"]) if(f[n].value!=="") v[n]=+f[n].value;
+  v.FiO2 = f.o2mode.value==="room"?0.21:Math.min(0.21+0.04*(+f.lpm.value||0),1);
+  try{const r=await api(`/api/patients/${f.pid.value}/observations`,{method:"POST",body:JSON.stringify({values:v})});
+    $("#omsg").innerHTML=`<div class="msg ${r.alert?"err":""}">${r.alert?"⚠️ "+t("alert")+" — ":""}${t("risk")}: <b>${r.risk==null?"–":Math.round(r.risk*100)+"%"}</b> · NEWS2 <b>${r.news2}</b>${r.reasons.length?"<br>"+t("reasons")+": "+r.reasons.map(esc).join(", "):""}</div>`;
+    for(const el of f.querySelectorAll("input[type=number]")) el.value="";}
+  catch(err){$("#omsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
+
+function renderAdmit(){
+  shell(`<form class="panel" onsubmit="doAdmit(event)"><div class="two"><div><label>${t("bed")}</label><input name="bed" required></div><div><label>${t("name")}</label><input name="name" required></div></div>
+   <div class="three"><div><label>${t("age")}</label><input name="age" type="number" min="18" max="110" required></div>
+   <div><label>${t("sex")}</label><select name="gender"><option value="0">${t("female")}</option><option value="1">${t("male")}</option></select></div>
+   <div><label>${t("unit")}</label><select name="unit"><option value="medical">${t("medical")}</option><option value="surgical">${t("surgical")}</option></select></div></div>
+   <p><button style="width:100%">${t("admit")}</button></p><div id="amsg"></div></form>`);
+}
+async function doAdmit(e){e.preventDefault();const f=e.target;
+  try{await api("/api/patients",{method:"POST",body:JSON.stringify({bed:f.bed.value,name:f.name.value,age:+f.age.value,gender:+f.gender.value,unit:f.unit.value})});go("board")}
+  catch(err){$("#amsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
+async function renderAudit(){const rows=await api("/api/audit");
+  shell(`<div class="panel" style="max-width:none"><table><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr>${rows.map(r=>`<tr><td>${new Date(r.ts).toLocaleString()}</td><td>${esc(r.username||"system")}</td><td>${esc(r.action)}</td><td class="mute">${esc(r.detail)}</td></tr>`).join("")}</table></div>`);}
+render();
+</script>
+</body>
+</html>

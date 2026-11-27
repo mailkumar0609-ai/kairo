@@ -26,6 +26,22 @@ make train       # trains on hospital A, external test on hospital B
 ```
 Metrics are written to `reports/baseline_metrics.json`.
 
+## Clinical app (v0.2)
+
+A web app for the ICU team. It runs on one machine inside the hospital (SQLite, no internet needed).
+
+```bash
+python scripts/sparse_experiment.py --interval 4   # once: trains the sparse-data model the app uses
+python scripts/seed_demo.py                        # demo ICU + logins (saved to demo_credentials.txt)
+uvicorn app.server.main:app --port 8000            # open http://localhost:8000
+```
+
+- **Nurses:** enter vitals and labs on a phone or tablet (English/Hindi). Implausible values are rejected, and MAP is calculated automatically.
+- **ICU board:** beds sorted by risk, NEWS2, top physiological reasons, and a warning when vitals are overdue (more than 4 h).
+- **Alerts:** fire when the model risk is above its threshold, or NEWS2 is 7 or more (safety net), with a 6 h snooze.
+  Nurses acknowledge or escalate; unacknowledged alerts auto-escalate after 15 min; only doctors can resolve, with a note.
+- **Roles:** nurse / doctor / admin. Every action is in the audit log.
+
 ## Key results (PhysioNet 2019, hospital B never seen in training)
 
 | | Kairo | NEWS2 | qSOFA |

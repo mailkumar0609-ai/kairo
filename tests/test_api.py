@@ -1,0 +1,42 @@
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.environ["KAIRO_DB"] = os.path.join(tempfile.mkdtemp(), "test.db")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.server import db, main as srv  # noqa: E402
+
+client = TestClient(srv.app)
+for u, r in (("n", "nurse"), ("d", "doctor")):
+    db.create_user(srv.con, u, "test-pass-123", r)
+
+
+def login(u):
+    tok = client.post("/api/login", json={"username": u, "password": "test-pass-123"}).json()["token"]
+    return {"Authorization": f"Bearer {tok}"}
+
+
+def test_full_flow():
+    assert client.post("/api/login", json={"username": "n", "password": "wrong"}).status_code == 401
+    N, D = login("n"), login("d")
+    assert client.post("/api/patients", headers=N, json={"bed": "1", "name": "X", "age": 60, "gender": 1}).status_code == 403
+    pid = client.post("/api/patients", headers=D, json={"bed": "1", "name": "X", "age": 60, "gender": 1}).json()["id"]
+
+    bad = client.post(f"/api/patients/{pid}/observations", headers=N, json={"values": {"HR": 900}})
+    assert bad.status_code == 422                                     # implausible value rejected
+    # very sick vitals -> NEWS2 >= 7 safety-net alert even without a model
+    r = client.post(f"/api/patients/{pid}/observations", headers=N, json={"values": {
+        "HR": 135, "SBP": 85, "DBP": 50, "Resp": 30, "O2Sat": 89, "Temp": 39.5, "FiO2": 0.4}}).json()
+    assert r["news2"] >= 7 and r["alert"] is True
+    board = client.get("/api/board", headers=N).json()["patients"]
+    aid = board[0]["alert"]["id"]
+    assert client.post(f"/api/alerts/{aid}/resolve", headers=N, json={}).status_code == 403  # nurse can't resolve
+    assert client.post(f"/api/alerts/{aid}/ack", headers=N, json={}).status_code == 200
+    assert client.post(f"/api/alerts/{aid}/resolve", headers=D, json={"note": "fluids + cultures"}).status_code == 200
+    actions = [a["action"] for a in client.get("/api/audit", headers=D).json()]
+    assert {"alert_created", "alert_ack", "alert_resolve", "observations", "admit"} <= set(actions)
