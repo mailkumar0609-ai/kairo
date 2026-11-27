@@ -29,25 +29,32 @@ label{display:block;margin:12px 0 5px;color:var(--mute);font-size:13px;font-weig
 input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(14,143,163,.18)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .msg{margin-top:12px;padding:12px;border-radius:10px;background:#ECFEFF;border:1px solid #A5F3FC;color:#155E75}.msg.err{background:#FEF2F2;border-color:#FCA5A5;color:#991B1B}
-.auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
-.brand{position:relative;overflow:hidden;padding:56px;display:flex;flex-direction:column;justify-content:space-between;
- background:radial-gradient(1200px 600px at -10% -10%,#1d4ed8 0%,transparent 55%),radial-gradient(900px 500px at 110% 110%,#0e7490 0%,transparent 55%),#0b1220}
-.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:26px;letter-spacing:2px}
-.logo i{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#60a5fa,#22d3ee);display:grid;place-items:center;font-style:normal;font-size:20px;color:#0b1220}
-.brand h1{font-size:38px;line-height:1.15;margin:0 0 14px;max-width:520px}.brand p.lead{color:#b6c3d1;font-size:17px;max-width:480px;margin:0}
-.ecg{position:absolute;left:0;right:0;bottom:70px;height:90px;width:100%;opacity:.3}.ecg path{stroke:#22d3ee;stroke-width:2.5;fill:none;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 3.2s linear infinite}
+.auth{min-height:100vh;display:grid;grid-template-columns:1.15fr 1fr;background:#fff}
+.brand{position:relative;overflow:hidden;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;color:var(--text);border-right:1px solid var(--line);
+ background:radial-gradient(900px 520px at -5% -10%,#CFF1F5 0%,transparent 60%),radial-gradient(800px 520px at 105% 105%,#E0E7FF 0%,transparent 60%),#F7FAFC}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:22px;letter-spacing:3px;color:var(--brand)}
+.logo i{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#14B8C9,#2563EB);display:grid;place-items:center;font-style:normal;font-size:19px;color:#fff;letter-spacing:0;box-shadow:0 6px 16px rgba(37,99,235,.25)}
+.brand h1{font-size:44px;line-height:1.1;letter-spacing:-.5px;margin:0 0 16px;max-width:560px;color:#0F1B2D}.brand p.lead{color:#475569;font-size:17px;line-height:1.55;max-width:500px;margin:0}
+.ecg{position:absolute;left:0;right:0;bottom:84px;height:80px;width:100%;opacity:.35;background:none!important;border:none!important}.ecg path{stroke:#0E8FA3;stroke-width:2.5;fill:none;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 3.2s linear infinite}
 @keyframes draw{to{stroke-dashoffset:0}}
-.feats{display:grid;gap:12px;margin-top:28px}.feats div{display:flex;gap:10px;align-items:center;color:#d5dee8}.feats b{color:#22d3ee}
+.feats{display:grid;gap:12px;margin-top:26px}.feats div{display:flex;gap:12px;align-items:center;color:#1E293B;font-size:15.5px}
+.feats b{width:24px;height:24px;flex:none;border-radius:50%;background:#E6F6F8;color:var(--brand);display:grid;place-items:center;font-size:13px;border:1px solid #BDE7EC}
+.preview{position:relative;z-index:1;margin-top:30px;max-width:380px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--red);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(15,27,45,.10);animation:float 6s ease-in-out infinite}
+.preview .row b{font-size:15px}.preview .pr{font-size:28px;font-weight:700;color:var(--red)}.preview .tagx{background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+.preview .chips{margin-top:6px}.preview .eg{position:absolute;top:-10px;right:14px;background:#fff;border:1px solid var(--line);border-radius:999px;font-size:11px;padding:1px 8px;color:var(--mute)}
+@keyframes float{50%{transform:translateY(-6px)}}
 .formside{display:flex;align-items:center;justify-content:center;padding:32px;background:#fff}
-.box{width:100%;max-width:380px}.box h2{margin:0 0 4px;font-size:26px}.box .sub{color:var(--mute);margin:0 0 26px}
-.field{position:relative}.field input{padding:13px 14px;border-radius:10px;background:#fff;transition:border .15s,box-shadow .15s}
-.field input:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f633}
-.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--mute);padding:6px;font-size:13px}
-.primary{width:100%;padding:13px;margin-top:22px;border:none;border-radius:10px;font-weight:600;font-size:16px;background:linear-gradient(135deg,#2563eb,#0891b2)}
-.primary:disabled{opacity:.6;cursor:wait}.toplang button{background:#fff}.toplang{display:flex;justify-content:flex-end;margin-bottom:24px}
-.hint{color:var(--mute);font-size:12.5px;margin-top:18px;line-height:1.5}.hint code{background:#F1F5F9;color:#334155;padding:1px 5px;border-radius:4px}
-.foot{color:#7e8fa1;font-size:12px}
-@media(max-width:820px){.auth{grid-template-columns:1fr}.brand{padding:28px;min-height:auto}.brand h1{font-size:26px}.feats,.ecg{display:none}}.modal{position:fixed;inset:0;background:rgba(15,27,45,.45);display:flex;align-items:center;justify-content:center;z-index:9}
+.box{width:100%;max-width:390px}.box h2{margin:0 0 6px;font-size:30px;letter-spacing:-.3px}.box .sub{color:var(--mute);margin:0 0 28px;font-size:15px}
+.field{position:relative}.field input{padding:13px 14px;border-radius:11px;background:#fff;transition:border .15s,box-shadow .15s}
+.field input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(14,143,163,.15)}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--mute);padding:6px;font-size:13px;box-shadow:none}
+.primary{width:100%;padding:14px;margin-top:24px;border:none;border-radius:11px;font-weight:600;font-size:16px;color:#fff;background:linear-gradient(135deg,#0E8FA3,#2563EB);box-shadow:0 8px 20px rgba(37,99,235,.22)}
+.primary:hover{filter:brightness(1.05);box-shadow:0 10px 24px rgba(37,99,235,.28)}
+.primary:disabled{opacity:.6;cursor:wait}.toplang button{background:#fff}.toplang{display:flex;justify-content:flex-end;margin-bottom:28px}
+.hint{color:var(--mute);font-size:12.5px;margin-top:22px;line-height:1.6;padding-top:18px;border-top:1px solid var(--line)}.hint code{background:#F1F5F9;color:#334155;padding:2px 6px;border-radius:5px}
+.foot{color:#64748B;font-size:12px;position:relative;z-index:1}
+@media(max-width:820px){.auth{grid-template-columns:1fr}.brand{padding:28px;min-height:auto;border-right:none;border-bottom:1px solid var(--line)}.brand h1{font-size:28px}.feats,.ecg,.preview{display:none}}
+.modal{position:fixed;inset:0;background:rgba(15,27,45,.45);display:flex;align-items:center;justify-content:center;z-index:9}
 .modal .panel{max-width:900px;width:95%;max-height:90vh;overflow:auto}svg{width:100%;height:160px;background:#F8FAFC;border:1px solid var(--line);border-radius:10px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
 details summary{cursor:pointer;color:var(--mute);margin-top:12px}
@@ -65,7 +72,7 @@ const T = {
   name:"Patient name",age:"Age",sex:"Sex",female:"Female",male:"Male",unit:"Unit",medical:"Medical ICU",surgical:"Surgical ICU",
   tagline:"See deterioration hours before it happens.",leadtxt:"Kairo watches every ICU bed and warns your team early, with clear reasons, even when vitals are charted by hand.",
   f1:"Early sepsis warning, hours before onset",f2:"Works with 4-hourly manual charting",f3:"Alerts, escalation and a full audit trail",
-  welcome:"Welcome back",signinsub:"Sign in to your ICU workspace",show:"Show",hide:"Hide",nologin:"No account yet? On the Kairo computer run:",noserver:"Cannot reach the Kairo server. Is it running?",
+  welcome:"Welcome back",example:"Example alert",signinsub:"Sign in to your ICU workspace",show:"Show",hide:"Hide",nologin:"No account yet? On the Kairo computer run:",noserver:"Cannot reach the Kairo server. Is it running?",
   discharge:"Discharge",reasons:"Why",nomodel:"No model loaded — NEWS2 only",alert:"ALERT",history:"Trend",disclaimer:"Research prototype — not a medical device. Clinical judgement always comes first."},
  hi:{board:"आईसीयू बोर्ड",chart:"वाइटल दर्ज करें",admit:"भर्ती",audit:"ऑडिट लॉग",logout:"लॉग आउट",user:"यूज़रनेम",pass:"पासवर्ड",signin:"लॉग इन",
   risk:"सेप्सिस जोखिम (6 घं.)",bed:"बेड",save:"सेव करें",hr:"हृदय गति (/मिनट)",sbp:"सिस्टोलिक बीपी",dbp:"डायस्टोलिक बीपी",resp:"श्वसन दर (/मिनट)",
@@ -74,7 +81,7 @@ const T = {
   name:"मरीज़ का नाम",age:"उम्र",sex:"लिंग",female:"महिला",male:"पुरुष",unit:"यूनिट",medical:"मेडिकल आईसीयू",surgical:"सर्जिकल आईसीयू",
   tagline:"बिगड़ने से घंटों पहले पहचानें।",leadtxt:"Kairo हर आईसीयू बेड पर नज़र रखता है और साफ़ कारणों के साथ आपकी टीम को पहले चेतावनी देता है — हाथ से लिखे वाइटल्स के साथ भी।",
   f1:"सेप्सिस की चेतावनी, घंटों पहले",f2:"हर 4 घंटे की मैनुअल एंट्री के साथ भी काम करता है",f3:"अलर्ट, एस्केलेशन और पूरा ऑडिट रिकॉर्ड",
-  welcome:"स्वागत है",signinsub:"अपने आईसीयू वर्कस्पेस में लॉग इन करें",show:"दिखाएं",hide:"छिपाएं",nologin:"अकाउंट नहीं है? Kairo कंप्यूटर पर चलाएं:",noserver:"Kairo सर्वर से कनेक्ट नहीं हो पा रहा। क्या यह चल रहा है?",
+  welcome:"स्वागत है",example:"उदाहरण अलर्ट",signinsub:"अपने आईसीयू वर्कस्पेस में लॉग इन करें",show:"दिखाएं",hide:"छिपाएं",nologin:"अकाउंट नहीं है? Kairo कंप्यूटर पर चलाएं:",noserver:"Kairo सर्वर से कनेक्ट नहीं हो पा रहा। क्या यह चल रहा है?",
   discharge:"डिस्चार्ज",reasons:"कारण",nomodel:"मॉडल लोड नहीं — केवल NEWS2",alert:"चेतावनी",history:"ट्रेंड",disclaimer:"शोध प्रोटोटाइप — चिकित्सा उपकरण नहीं। हमेशा डॉक्टर का निर्णय पहले।"}};
 let lang = localStorage.getItem("lang")||"en", tok = sessionStorage.getItem("tok"), me=null, view="board", timer=null;
 const t = k => T[lang][k]||k, $ = s => document.querySelector(s), esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -100,7 +107,10 @@ async function render(){
    <section class="brand"><div class="logo"><i>K</i>KAIRO</div>
     <svg class="ecg" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 60 H300 l20 -8 l15 8 H420 l12 -50 l14 95 l12 -60 l10 15 H700 l20 -8 l15 8 H820 l12 -50 l14 95 l12 -60 l10 15 H1200"/></svg>
     <div><h1>${t("tagline")}</h1><p class="lead">${t("leadtxt")}</p>
-     <div class="feats"><div><b>●</b>${t("f1")}</div><div><b>●</b>${t("f2")}</div><div><b>●</b>${t("f3")}</div></div></div>
+     <div class="feats"><div><b>✓</b>${t("f1")}</div><div><b>✓</b>${t("f2")}</div><div><b>✓</b>${t("f3")}</div></div>
+     <div class="preview"><span class="eg">${t("example")}</span><div class="row"><b>${t("bed")} 04</b><span class="tagx">${t("alert")}</span></div>
+      <div class="row"><span class="pr">85%</span><span class="mute">NEWS2 <b>9</b></span></div><div class="mute">${t("risk")}</div>
+      <div class="chips"><span>lactate</span><span>temperature (12 h trend)</span><span>respiratory rate</span></div></div></div>
     <div class="foot">${t("disclaimer")}</div></section>
    <section class="formside"><form class="box" id="login" onsubmit="doLogin(event)">
     <div class="toplang"><button type="button" onclick="setLang()">${lang==="en"?"हिंदी":"English"}</button></div>
