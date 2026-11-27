@@ -43,3 +43,12 @@ def test_features_are_causal():
     cut = build_features(df[df.hour <= t]).set_index("hour")
     cols = [c for c in cut.columns if c not in ("patient_id", "hospital")]
     pd.testing.assert_frame_equal(full.loc[:t, cols], cut[cols], check_dtype=False)
+
+
+def test_news2_scoring():
+    from sentinel.scores import news2, qsofa_partial
+    df = pd.DataFrame({"Resp_last": [16, 26, np.nan], "O2Sat_last": [98, 90, np.nan],
+                       "FiO2_last": [0.21, 0.4, np.nan], "SBP_last": [125, 95, np.nan],
+                       "HR_last": [75, 120, np.nan], "Temp_last": [37.0, 39.5, np.nan]})
+    assert list(news2(df)) == [0, 3 + 3 + 2 + 2 + 2 + 2, 0]
+    assert list(qsofa_partial(df)) == [0, 2, 0]

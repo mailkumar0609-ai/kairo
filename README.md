@@ -26,6 +26,24 @@ make train       # trains on hospital A, external test on hospital B
 ```
 Metrics are written to `reports/baseline_metrics.json`.
 
+## Key results (PhysioNet 2019, hospital B never seen in training)
+
+| | Kairo | NEWS2 | qSOFA |
+|---|---|---|---|
+| AUROC (external) | **0.760** | 0.672 | 0.569 |
+| Septic patients warned ≤12 h, same alarm load as NEWS2 ≥ 7 | **51%** | 41% | — |
+| Septic patients warned ≤12 h, same alarm load as qSOFA ≥ 2 | **40%** | — | 21% |
+
+**Sparse-data mode** (vitals every 4 h, basic labs only, as in many Indian ICUs): a model trained on
+full data collapses (AUROC 0.58), while Kairo's sparse-native model keeps AUROC 0.755 on the external hospital.
+
+Details: [docs/RESULTS_clinical.md](docs/RESULTS_clinical.md), [docs/RESULTS_sparse.md](docs/RESULTS_sparse.md).
+
+```bash
+python scripts/clinical_report.py              # Kairo vs NEWS2/qSOFA + fairness
+python scripts/sparse_experiment.py --interval 4
+```
+
 ## Project layout
 ```
 src/sentinel/   data.py      load PhysioNet .psv files

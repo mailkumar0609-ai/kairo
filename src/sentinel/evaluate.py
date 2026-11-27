@@ -30,40 +30,36 @@ def threshold_for_alarm_rate(df: pd.DataFrame, alarms_per_day: float, p_col: str
     return hi
 
 
-def _snoozed_alarms(hours: np.ndarray, risk: np.ndarray, thr: float, snooze: int) -> np.ndarray:
-    fired = np.zeros(len(risk), dtype=bool)
-    next_allowed = -np.inf
-    for i in np.flatnonzero(risk >= thr):
-        if hours[i] >= next_allowed:
-            fired[i] = True
-            next_allowed = hours[i] + snooze
-    return fired
-
-
 def alarm_metrics(df: pd.DataFrame, thr: float, p_col: str = "risk",
                   window: int = 12, snooze: int = 6) -> dict:
+    """Vectorised: only rows above threshold are visited in Python."""
     df = df.sort_values(["patient_id", "hour"])
-    n_alarms, warned, lead, false_pts, n_sep, n_non = 0, 0, [], 0, 0, 0
-    for _, g in df.groupby("patient_id", sort=False):
-        fired = _snoozed_alarms(g["hour"].to_numpy(), g[p_col].to_numpy(), thr, snooze)
-        n_alarms += int(fired.sum())
-        tto = g["hours_to_onset"].to_numpy()
-        if np.isnan(tto[0]):
-            n_non += 1
-            false_pts += bool(fired.any())
-        else:
-            n_sep += 1
-            hit = fired & (tto > 0) & (tto <= window)
-            if hit.any():
-                warned += 1
-                lead.append(float(tto[hit].max()))
+    pid = pd.factorize(df["patient_id"])[0]
+    hours, risk = df["hour"].to_numpy(), df[p_col].to_numpy()
+    tto = df["hours_to_onset"].to_numpy()
+    n_pat = pid.max() + 1
+    fired = np.zeros(len(df), dtype=bool)
+    last_p, next_ok = -1, -np.inf
+    for i in np.flatnonzero(risk >= thr):
+        if pid[i] != last_p:
+            last_p, next_ok = pid[i], -np.inf
+        if hours[i] >= next_ok:
+            fired[i] = True
+            next_ok = hours[i] + snooze
+    septic = np.zeros(n_pat, dtype=bool)
+    septic[pid[~np.isnan(tto)]] = True
+    any_alarm = np.bincount(pid, weights=fired, minlength=n_pat) > 0
+    hit = fired & (tto > 0) & (tto <= window)
+    warned = np.bincount(pid, weights=hit, minlength=n_pat) > 0
+    lead = pd.Series(tto[hit]).groupby(pid[hit]).max()
+    n_sep, n_non, n_alarms = int(septic.sum()), int((~septic).sum()), int(fired.sum())
     return {
-        "threshold": thr,
+        "threshold": float(thr),
         "alarms_per_patient_day": n_alarms / (len(df) / 24),
-        "septic_warned_in_window": warned / n_sep if n_sep else None,
-        "median_lead_time_h": float(np.median(lead)) if lead else None,
-        "nonseptic_patients_with_any_alarm": false_pts / n_non if n_non else None,
-        "ppv_per_alarm": None if n_alarms == 0 else warned / n_alarms,
+        "septic_warned_in_window": float(warned.sum() / n_sep) if n_sep else None,
+        "median_lead_time_h": float(lead.median()) if len(lead) else None,
+        "nonseptic_patients_with_any_alarm": float(any_alarm[~septic].sum() / n_non) if n_non else None,
+        "ppv_per_alarm": None if n_alarms == 0 else float(warned.sum() / n_alarms),
     }
 
 
