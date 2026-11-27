@@ -23,7 +23,25 @@ form.panel,.panel{background:var(--panel);border:1px solid var(--line);border-ra
 label{display:block;margin:10px 0 4px;color:var(--mute);font-size:13px}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b121a;color:var(--text);font:inherit;font-size:17px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .msg{margin-top:12px;padding:10px;border-radius:8px;background:#11283b}.msg.err{background:#3b1111}
-#login{max-width:360px;margin:12vh auto}.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
+.auth{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.brand{position:relative;overflow:hidden;padding:56px;display:flex;flex-direction:column;justify-content:space-between;
+ background:radial-gradient(1200px 600px at -10% -10%,#1d4ed8 0%,transparent 55%),radial-gradient(900px 500px at 110% 110%,#0e7490 0%,transparent 55%),#0b1220}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:26px;letter-spacing:2px}
+.logo i{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#60a5fa,#22d3ee);display:grid;place-items:center;font-style:normal;font-size:20px;color:#0b1220}
+.brand h1{font-size:38px;line-height:1.15;margin:0 0 14px;max-width:520px}.brand p.lead{color:#b6c3d1;font-size:17px;max-width:480px;margin:0}
+.ecg{position:absolute;left:0;right:0;bottom:70px;height:90px;width:100%;opacity:.3}.ecg path{stroke:#22d3ee;stroke-width:2.5;fill:none;stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 3.2s linear infinite}
+@keyframes draw{to{stroke-dashoffset:0}}
+.feats{display:grid;gap:12px;margin-top:28px}.feats div{display:flex;gap:10px;align-items:center;color:#d5dee8}.feats b{color:#22d3ee}
+.formside{display:flex;align-items:center;justify-content:center;padding:32px;background:var(--bg)}
+.box{width:100%;max-width:380px}.box h2{margin:0 0 4px;font-size:26px}.box .sub{color:var(--mute);margin:0 0 26px}
+.field{position:relative}.field input{padding:13px 14px;border-radius:10px;background:#0b121a;transition:border .15s,box-shadow .15s}
+.field input:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px #3b82f633}
+.eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--mute);padding:6px;font-size:13px}
+.primary{width:100%;padding:13px;margin-top:22px;border:none;border-radius:10px;font-weight:600;font-size:16px;background:linear-gradient(135deg,#2563eb,#0891b2)}
+.primary:disabled{opacity:.6;cursor:wait}.toplang{display:flex;justify-content:flex-end;margin-bottom:24px}
+.hint{color:var(--mute);font-size:12.5px;margin-top:18px;line-height:1.5}.hint code{background:#1b2633;padding:1px 5px;border-radius:4px}
+.foot{color:#7e8fa1;font-size:12px}
+@media(max-width:820px){.auth{grid-template-columns:1fr}.brand{padding:28px;min-height:auto}.brand h1{font-size:26px}.feats,.ecg{display:none}}.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:9}
 .modal .panel{max-width:900px;width:95%;max-height:90vh;overflow:auto}svg{width:100%;height:160px;background:#0b121a;border-radius:8px}
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:left}
 details summary{cursor:pointer;color:var(--mute);margin-top:12px}
@@ -39,12 +57,18 @@ const T = {
   spo2:"SpO2 (%)",temp:"Temperature (°C)",o2:"Oxygen",room:"Room air",lpm:"L/min oxygen",labs:"Lab results (optional)",
   ack:"Acknowledge",esc:"Escalate to doctor",resolve:"Resolve",lastchart:"Last charted",ago:"ago",never:"never",due:"vitals due",
   name:"Patient name",age:"Age",sex:"Sex",female:"Female",male:"Male",unit:"Unit",medical:"Medical ICU",surgical:"Surgical ICU",
+  tagline:"See deterioration hours before it happens.",leadtxt:"Kairo watches every ICU bed and warns your team early, with clear reasons, even when vitals are charted by hand.",
+  f1:"Early sepsis warning, hours before onset",f2:"Works with 4-hourly manual charting",f3:"Alerts, escalation and a full audit trail",
+  welcome:"Welcome back",signinsub:"Sign in to your ICU workspace",show:"Show",hide:"Hide",nologin:"No account yet? On the Kairo computer run:",noserver:"Cannot reach the Kairo server. Is it running?",
   discharge:"Discharge",reasons:"Why",nomodel:"No model loaded — NEWS2 only",alert:"ALERT",history:"Trend",disclaimer:"Research prototype — not a medical device. Clinical judgement always comes first."},
  hi:{board:"आईसीयू बोर्ड",chart:"वाइटल दर्ज करें",admit:"भर्ती",audit:"ऑडिट लॉग",logout:"लॉग आउट",user:"यूज़रनेम",pass:"पासवर्ड",signin:"लॉग इन",
   risk:"सेप्सिस जोखिम (6 घं.)",bed:"बेड",save:"सेव करें",hr:"हृदय गति (/मिनट)",sbp:"सिस्टोलिक बीपी",dbp:"डायस्टोलिक बीपी",resp:"श्वसन दर (/मिनट)",
   spo2:"SpO2 (%)",temp:"तापमान (°C)",o2:"ऑक्सीजन",room:"सामान्य हवा",lpm:"ऑक्सीजन L/मिनट",labs:"लैब रिपोर्ट (वैकल्पिक)",
   ack:"देख लिया",esc:"डॉक्टर को बताएं",resolve:"निपटाया",lastchart:"पिछली एंट्री",ago:"पहले",never:"कभी नहीं",due:"वाइटल बाकी",
   name:"मरीज़ का नाम",age:"उम्र",sex:"लिंग",female:"महिला",male:"पुरुष",unit:"यूनिट",medical:"मेडिकल आईसीयू",surgical:"सर्जिकल आईसीयू",
+  tagline:"बिगड़ने से घंटों पहले पहचानें।",leadtxt:"Kairo हर आईसीयू बेड पर नज़र रखता है और साफ़ कारणों के साथ आपकी टीम को पहले चेतावनी देता है — हाथ से लिखे वाइटल्स के साथ भी।",
+  f1:"सेप्सिस की चेतावनी, घंटों पहले",f2:"हर 4 घंटे की मैनुअल एंट्री के साथ भी काम करता है",f3:"अलर्ट, एस्केलेशन और पूरा ऑडिट रिकॉर्ड",
+  welcome:"स्वागत है",signinsub:"अपने आईसीयू वर्कस्पेस में लॉग इन करें",show:"दिखाएं",hide:"छिपाएं",nologin:"अकाउंट नहीं है? Kairo कंप्यूटर पर चलाएं:",noserver:"Kairo सर्वर से कनेक्ट नहीं हो पा रहा। क्या यह चल रहा है?",
   discharge:"डिस्चार्ज",reasons:"कारण",nomodel:"मॉडल लोड नहीं — केवल NEWS2",alert:"चेतावनी",history:"ट्रेंड",disclaimer:"शोध प्रोटोटाइप — चिकित्सा उपकरण नहीं। हमेशा डॉक्टर का निर्णय पहले।"}};
 let lang = localStorage.getItem("lang")||"en", tok = sessionStorage.getItem("tok"), me=null, view="board", timer=null;
 const t = k => T[lang][k]||k, $ = s => document.querySelector(s), esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -66,18 +90,30 @@ async function logout(){tok=null;sessionStorage.removeItem("tok");render()}
 
 async function render(){
   clearInterval(timer);
-  if(!tok){ $("#app").innerHTML=`<form id="login" class="panel" onsubmit="doLogin(event)"><h2>KAIRO</h2>
-    <label>${t("user")}</label><input name="u" autocomplete="username" required><label>${t("pass")}</label><input name="p" type="password" autocomplete="current-password" required>
-    <p><button style="width:100%">${t("signin")}</button></p><div id="lmsg"></div></form>`; return; }
+  if(!tok){ $("#app").innerHTML=`<div class="auth">
+   <section class="brand"><div class="logo"><i>K</i>KAIRO</div>
+    <svg class="ecg" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 60 H300 l20 -8 l15 8 H420 l12 -50 l14 95 l12 -60 l10 15 H700 l20 -8 l15 8 H820 l12 -50 l14 95 l12 -60 l10 15 H1200"/></svg>
+    <div><h1>${t("tagline")}</h1><p class="lead">${t("leadtxt")}</p>
+     <div class="feats"><div><b>●</b>${t("f1")}</div><div><b>●</b>${t("f2")}</div><div><b>●</b>${t("f3")}</div></div></div>
+    <div class="foot">${t("disclaimer")}</div></section>
+   <section class="formside"><form class="box" id="login" onsubmit="doLogin(event)">
+    <div class="toplang"><button type="button" onclick="setLang()">${lang==="en"?"हिंदी":"English"}</button></div>
+    <h2>${t("welcome")}</h2><p class="sub">${t("signinsub")}</p>
+    <label>${t("user")}</label><div class="field"><input name="u" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></div>
+    <label>${t("pass")}</label><div class="field"><input name="p" type="password" autocomplete="current-password" required>
+     <button type="button" class="eye" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'${t("show")}':'${t("hide")}'">${t("show")}</button></div>
+    <button class="primary" id="lbtn">${t("signin")}</button><div id="lmsg"></div>
+    <p class="hint">${t("nologin")}<br><code>python scripts/create_user.py yourname --role admin</code></p>
+   </form></section></div>`; return; }
   me = me || await api("/api/me");
   if(view==="board") return renderBoard();
   if(view==="chart") return renderChart();
   if(view==="admit") return renderAdmit();
   if(view==="audit") return renderAudit();
 }
-async function doLogin(e){e.preventDefault();const f=e.target;
+async function doLogin(e){e.preventDefault();const f=e.target,b=$("#lbtn");b.disabled=true;b.textContent="…";
   try{const r=await api("/api/login",{method:"POST",body:JSON.stringify({username:f.u.value,password:f.p.value})});tok=r.token;sessionStorage.setItem("tok",tok);me=null;view=r.role==="nurse"?"chart":"board";render()}
-  catch(err){$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
+  catch(err){b.disabled=false;b.textContent=t("signin");$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message==="Failed to fetch"?t("noserver"):err.message)}</div>`}}
 
 async function renderBoard(){
   const b = await api("/api/board"), thr=b.threshold;

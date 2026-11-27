@@ -57,14 +57,16 @@ def load_histories(n_septic: int = 3, n_other: int = 7) -> list[pd.DataFrame]:
 
 def main() -> None:
     os.environ.setdefault("KAIRO_DB", "kairo.db")
-    if Path(os.environ["KAIRO_DB"]).exists():
-        Path(os.environ["KAIRO_DB"]).unlink()
     from app.server import db, main as srv
+    # clear demo data in place (works even while the server is running on Windows)
+    for tbl in ("sessions", "observations", "scores", "alerts", "patients", "audit"):
+        srv.con.execute(f"DELETE FROM {tbl}")
+    srv.con.commit()
 
     creds = []
     for user, role, name in (("admin", "admin", "Admin"), ("dr.singh", "doctor", "Dr. A. Singh"),
                              ("nurse.priya", "nurse", "Nurse Priya")):
-        pw = secrets.token_urlsafe(9)
+        pw = "kairo-" + secrets.token_hex(3)  # easy to type, still random
         db.create_user(srv.con, user, pw, role, name)
         creds.append(f"{role:7s} {user:12s} {pw}")
     Path("demo_credentials.txt").write_text("Kairo demo logins (local only)\n" + "\n".join(creds) + "\n")

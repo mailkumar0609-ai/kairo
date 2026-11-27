@@ -56,7 +56,7 @@ class Login(BaseModel):
 
 @app.post("/api/login")
 def login(body: Login):
-    row = con.execute("SELECT * FROM users WHERE username=?", (body.username,)).fetchone()
+    row = con.execute("SELECT * FROM users WHERE username=?", (body.username.strip().lower(),)).fetchone()
     if not row or db.hash_pw(body.password, row["salt"])[1] != row["pw_hash"]:
         db.audit(con, None, "login_failed", {"username": body.username})
         raise HTTPException(401, "Wrong username or password")
