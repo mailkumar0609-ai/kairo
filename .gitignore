@@ -1,0 +1,9 @@
+# patient data must never be committed
+data/
+models/
+reports/
+*.parquet
+*.psv
+__pycache__/
+.venv/
+.pytest_cache/

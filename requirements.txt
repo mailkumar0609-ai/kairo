@@ -1,0 +1,8 @@
+pandas>=2.1
+numpy>=1.26
+pyarrow>=14
+scikit-learn>=1.4
+lightgbm>=4.3
+pyyaml>=6
+streamlit>=1.35
+pytest>=8
