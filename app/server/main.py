@@ -242,6 +242,11 @@ def audit_log(limit: int = 200, user: dict = Depends(require("admin", "doctor"))
     return [dict(r) for r in rows]
 
 
+@app.get("/favicon.svg")
+def favicon():
+    return FileResponse(STATIC / "favicon.svg", media_type="image/svg+xml")
+
+
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
