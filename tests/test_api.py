@@ -75,3 +75,36 @@ def test_demo_endpoints_hidden_on_real_install():
     assert client.post("/api/demo/simulate", headers=D).status_code == 404
     assert client.post("/api/demo/reset", headers=D).status_code == 404
     assert client.post("/api/settings/sensitivity", headers=D, json={"level": "high"}).status_code == 403
+
+
+def test_demo_session_rebuilds_on_another_server_copy():
+    """Simulate two server copies: copy B never saw the actions, rebuilds them from the browser's log."""
+    import base64
+    import subprocess
+    import sys as _s
+    code = r'''
+import os, sys, json, base64, tempfile
+os.environ.update(KAIRO_DEMO="1", KAIRO_DEMO_SESSIONS="1", KAIRO_SECRET="t", KAIRO_DB=os.path.join(tempfile.mkdtemp(), "a.db"))
+sys.path.insert(0, ".")
+from fastapi.testclient import TestClient
+from app.server import main as srv
+c = TestClient(srv.app)
+tok = c.post("/api/demo-login", json={"role": "doctor"}).json()["token"]
+H = {"Authorization": "Bearer " + tok}
+log = []
+def call(method, path, **kw):
+    h = dict(H)
+    if log: h["X-Demo-Log"] = base64.b64encode("\n".join(log).encode()).decode()
+    r = getattr(c, method)(path, headers=h, **kw)
+    if "x-demo-event" in r.headers: log.append(base64.b64decode(r.headers["x-demo-event"]).decode())
+    return r
+call("post", "/api/demo/simulate")
+risk_a = [p for p in call("get", "/api/board").json()["patients"] if p["bed"] == "10"][0]["score"]["risk"]
+srv._rebuild("")                      # this copy forgets everything (like a different server copy)
+risk_b = [p for p in call("get", "/api/board").json()["patients"] if p["bed"] == "10"][0]["score"]["risk"]
+plain = [p for p in c.get("/api/board", headers=H).json()["patients"] if p["bed"] == "10"][0]["score"]["risk"]
+print(json.dumps([risk_a, risk_b, plain, len(log)]))
+'''
+    out = subprocess.run([_s.executable, "-c", code], capture_output=True, text=True, cwd=str(ROOT))
+    a, b, plain, n = __import__("json").loads(out.stdout.strip().splitlines()[-1])
+    assert n == 1 and abs(a - b) < 1e-9 and a > 0.45 and plain < 0.2

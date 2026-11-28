@@ -89,8 +89,13 @@ const T = {
   discharge:"डिस्चार्ज",reasons:"कारण",nomodel:"मॉडल लोड नहीं — केवल NEWS2",alert:"चेतावनी",history:"ट्रेंड",disclaimer:"शोध प्रोटोटाइप — चिकित्सा उपकरण नहीं। हमेशा डॉक्टर का निर्णय पहले।"}};
 let lang = localStorage.getItem("lang")||"en", tok = sessionStorage.getItem("tok"), me=null, view="board", timer=null;
 const t = k => T[lang][k]||k, $ = s => document.querySelector(s), esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const b64=s=>btoa(unescape(encodeURIComponent(s))), unb64=s=>decodeURIComponent(escape(atob(s)));
+const demoLog=()=>{try{return JSON.parse(sessionStorage.getItem("demoLog")||"[]")}catch(e){return []}};
 async function api(path, opts={}){
-  const r = await fetch(path,{...opts,headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok}});
+  const log=demoLog(), hdr={"Content-Type":"application/json",Authorization:"Bearer "+tok};
+  if(log.length) hdr["X-Demo-Log"]=b64(log.join("\n"));
+  const r = await fetch(path,{...opts,headers:hdr});
+  const ev=r.headers.get("X-Demo-Event"); if(ev&&r.ok){log.push(unb64(ev));sessionStorage.setItem("demoLog",JSON.stringify(log))}
   if(r.status===401 && path!=="/api/login"){tok=null;sessionStorage.removeItem("tok");render();throw new Error("signed out")}
   const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.detail||r.statusText); return j;
 }
@@ -134,7 +139,7 @@ async function render(){
   if(view==="audit") return renderAudit();
   if(view==="staff") return renderStaff();
 }
-async function demoLogin(role){try{const r=await api("/api/demo-login",{method:"POST",body:JSON.stringify({role})});tok=r.token;sessionStorage.setItem("tok",tok);me=null;view=role==="nurse"?"chart":"board";render()}catch(err){$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
+async function demoLogin(role){if(!tok)sessionStorage.removeItem("demoLog");try{const r=await api("/api/demo-login",{method:"POST",body:JSON.stringify({role})});tok=r.token;sessionStorage.setItem("tok",tok);me=null;view=role==="nurse"?"chart":"board";render()}catch(err){$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
 async function doLogin(e){e.preventDefault();const f=e.target,b=$("#lbtn");b.disabled=true;b.textContent="…";
   try{const r=await api("/api/login",{method:"POST",body:JSON.stringify({username:f.u.value,password:f.p.value})});tok=r.token;sessionStorage.setItem("tok",tok);me=null;view=r.role==="nurse"?"chart":"board";render()}
   catch(err){b.disabled=false;b.textContent=t("signin");$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message==="Failed to fetch"?t("noserver"):err.message)}</div>`}}
@@ -165,7 +170,7 @@ async function renderBoard(){
 async function setSens(v){try{await api("/api/settings/sensitivity",{method:"POST",body:JSON.stringify({level:v})});me=null;me=await api("/api/me");renderBoard()}catch(err){alert(err.message)}}
 async function simulate(btn){btn.disabled=true;btn.textContent="…";try{const r=await api("/api/demo/simulate",{method:"POST"});await renderBoard();
   const p=(await api("/api/board")).patients.find(x=>x.bed==="10");if(p)detail(p.id)}catch(err){alert(err.message);btn.disabled=false}}
-async function resetDemo(btn){if(!confirm(t("resetconfirm")))return;btn.disabled=true;try{await api("/api/demo/reset",{method:"POST"});renderBoard()}catch(err){alert(err.message);btn.disabled=false}}
+async function resetDemo(btn){if(!confirm(t("resetconfirm")))return;btn.disabled=true;try{await api("/api/demo/reset",{method:"POST"});sessionStorage.removeItem("demoLog");renderBoard()}catch(err){alert(err.message);btn.disabled=false}}
 async function act(e,id,a){e.stopPropagation();let body={};if(a==="resolve"){const n=prompt("Note / action taken:");if(n===null)return;body={note:n}}
   try{await api(`/api/alerts/${id}/${a}`,{method:"POST",body:JSON.stringify(body)});renderBoard()}catch(err){alert(err.message)}}
 

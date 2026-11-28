@@ -43,9 +43,14 @@
 - **"Is it approved / a medical device?"** No. Research prototype. In a study it runs silently or as decision support; clinical judgement decides. CDSCO process comes after validation.
 - **"Where does patient data go?"** Nowhere. It runs on one computer inside the hospital, offline. The public website uses demo data only.
 - **"What is the risk score?"** A 0–100 ranking score, not a calibrated probability. The alert line is set from a chosen alarm budget, and is recalibrated on local data before use.
+- **"Why is the score only ~20 when NEWS2 is 14?"** Kairo looks for the slow, early pattern hours ahead. Obvious, sudden collapse is what NEWS2 already catches, so NEWS2 ≥ 7 always raises an alert too. They work together.
 - **"New patients?"** Kairo needs 2 charted sets for a trend; NEWS2 (≥ 7 alerts) covers patients until then.
 - **"Integration with our HIS / monitors?"** Nurse entry works today with no integration. HL7/FHIR or monitor feeds are the next step and depend on your systems.
 - **"Cost?"** Pilot is free for the validation study. Pricing after that is per bed per month; set with the first partners.
+
+## Live link vs laptop
+- **Laptop demo** (`start-demo.bat`): one shared ICU. Nurse on a phone and doctor on the laptop see the same patients. Use this for the presentation.
+- **Live link** (https://kairo-demo-self.vercel.app): every visitor gets their own private demo, so doctors can try it afterwards without disturbing each other.
 
 ## If something goes wrong
 - Laptop page will not open: the black window shows the error. Use the live link on your phone instead.
