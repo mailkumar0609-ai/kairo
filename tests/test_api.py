@@ -61,3 +61,17 @@ def test_admin_creates_nurse_who_can_log_in():
     N = login("n")
     assert client.post("/api/users", headers=N, json={"username": "x", "name": "x", "role": "admin", "password": "12345678"}).status_code == 403
     assert client.post("/api/users", headers=A, json={"username": "q", "name": "q", "role": "nurse", "password": "short"}).status_code == 422
+
+
+def test_new_patient_builds_baseline_before_model_alerts():
+    D = login("d")
+    pid = client.post("/api/patients", headers=D, json={"bed": "B1", "name": "Y", "age": 50, "gender": 0}).json()["id"]
+    r = client.post(f"/api/patients/{pid}/observations", headers=D, json={"values": {"HR": 90, "SBP": 120, "Resp": 18}}).json()
+    assert r["n_sets"] == 1 and r["reasons"] == [] and r["alert"] is False
+
+
+def test_demo_endpoints_hidden_on_real_install():
+    D = login("d")
+    assert client.post("/api/demo/simulate", headers=D).status_code == 404
+    assert client.post("/api/demo/reset", headers=D).status_code == 404
+    assert client.post("/api/settings/sensitivity", headers=D, json={"level": "high"}).status_code == 403

@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY, patient_id INTEGER NO
 CREATE TABLE IF NOT EXISTS alerts (id INTEGER PRIMARY KEY, patient_id INTEGER NOT NULL, created_at TEXT NOT NULL,
   risk REAL, news2 INTEGER, reasons TEXT, status TEXT NOT NULL DEFAULT 'open',
   ack_by INTEGER, ack_at TEXT, escalated_at TEXT, resolved_by INTEGER, resolved_at TEXT, note TEXT);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, ts TEXT NOT NULL, user_id INTEGER, action TEXT, detail TEXT);
 """
 
@@ -39,6 +40,10 @@ def connect() -> sqlite3.Connection:
     con = sqlite3.connect(DB_PATH, check_same_thread=False)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    try:
+        con.execute("ALTER TABLE scores ADD COLUMN nsets INTEGER")
+    except sqlite3.OperationalError:
+        pass  # already there
     return con
 
 
@@ -88,3 +93,13 @@ def read_token(token: str) -> int | None:
     if not hmac.compare_digest(sig, good) or int(exp) < time.time():
         return None
     return int(uid)
+
+
+def get_setting(con, key: str, default: str) -> str:
+    row = con.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_setting(con, key: str, value: str) -> None:
+    con.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (key, value))
+    con.commit()

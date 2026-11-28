@@ -44,6 +44,23 @@ def readable(feature: str) -> str:
     return READABLE.get(feature, feature)
 
 
+COMPOSITE = {"shock_index": {"HR", "SBP"}, "sirs": {"HR", "Resp", "Temp"}, "map_below_65": {"MAP"},
+             "spo2_fio2": {"O2Sat", "FiO2"}, "bun_creat_ratio": {"BUN", "Creatinine"}, "qsofa_partial": {"Resp", "SBP"},
+             "Age": set()}
+
+
+def _uses_measured(feature: str, measured: set) -> bool:
+    """Only explain with variables actually charted for this patient."""
+    if feature in COMPOSITE:
+        return COMPOSITE[feature] <= measured
+    base = feature
+    for suf in SUFFIX:
+        if feature.endswith(suf):
+            base = feature[: -len(suf)]
+            break
+    return base in measured
+
+
 class Engine:
     def __init__(self) -> None:
         self.model = self.meta = None
@@ -54,9 +71,18 @@ class Engine:
                 self.model_dir = d
                 break
 
+    sensitivity = "standard"
+
+    @property
+    def levels(self) -> dict:
+        return (self.meta or {}).get("sensitivity", {})
+
     @property
     def threshold(self) -> float | None:
-        return self.meta["threshold"] if self.meta else None
+        if not self.meta:
+            return None
+        lvl = self.levels.get(self.sensitivity)
+        return lvl["threshold"] if lvl else self.meta["threshold"]
 
     def score(self, obs: list[dict], admitted_at: str, age: float, gender: int, unit: str) -> dict:
         """obs: [{ts, var, value}] -> {risk, news2, reasons, hours}"""
@@ -78,12 +104,15 @@ class Engine:
         raw.insert(1, "hospital", "live")
         raw.insert(2, "hour", range(hours))
         feat = build_features(raw).tail(1)
-        out = {"news2": int(news2(feat)[0]), "risk": None, "reasons": [], "hours": hours}
+        measured = set(df["var"]) if len(df) else set()
+        vitals = {"HR", "SBP", "DBP", "MAP", "Resp", "O2Sat", "Temp"}
+        n_sets = int(df[df["var"].isin(vitals)]["hour"].nunique()) if len(df) else 0
+        out = {"news2": int(news2(feat)[0]), "risk": None, "reasons": [], "hours": hours, "n_sets": n_sets}
         if self.model is not None:
             X = feat[self.meta["features"]]
             out["risk"] = float(self.model.predict(X, num_iteration=self.model.best_iteration)[0])
             # show physiological drivers only: charting-frequency features are not actionable at the bedside
             top = M.explain(self.model, X, top_k=25)[0]
             out["reasons"] = [readable(n) for n, v in top
-                              if v > 0 and not n.endswith(("_count", "_hrs_since"))][:3]
+                              if v > 0 and not n.endswith(("_count", "_hrs_since")) and _uses_measured(n, measured)][:3]
         return out

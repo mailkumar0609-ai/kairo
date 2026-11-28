@@ -210,5 +210,22 @@
     "Gender"
   ],
   "task": "y_12h",
-  "threshold": 0.57672119140625
+  "threshold": 0.57672119140625,
+  "sensitivity": {
+    "conservative": {
+      "threshold": 0.7029953002929688,
+      "alarms_per_day": 0.22,
+      "warned": 0.31
+    },
+    "standard": {
+      "threshold": 0.57672119140625,
+      "alarms_per_day": 0.33,
+      "warned": 0.42
+    },
+    "high": {
+      "threshold": 0.4988975524902344,
+      "alarms_per_day": 0.68,
+      "warned": 0.59
+    }
+  }
 }

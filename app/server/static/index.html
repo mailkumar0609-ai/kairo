@@ -21,7 +21,7 @@ main{padding:20px;max-width:1400px;margin:auto}.warn{font-size:12px;color:var(--
 .card:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(15,27,45,.06),0 12px 28px rgba(15,27,45,.10)}
 .card.mid{border-left-color:var(--amber)}.card.high{border-left-color:var(--red)}.card.alerting{box-shadow:0 0 0 2px #FCA5A5,var(--shadow)}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.bed{font-weight:700;font-size:17px}
-.risk{font-size:30px;font-weight:700;color:var(--green)}.card.mid .risk{color:var(--amber)}.card.high .risk{color:var(--red)}
+.risk{font-size:30px;font-weight:700;color:var(--green)}.basel{font-size:15px;font-weight:600;color:var(--mute);background:#F1F5F9;border-radius:999px;padding:4px 10px}.card.mid .risk{color:var(--amber)}.card.high .risk{color:var(--red)}
 .mute{color:var(--mute);font-size:13px}.chips span{display:inline-block;background:#EEF4FA;color:#334155;border-radius:999px;padding:2px 9px;margin:4px 4px 0 0;font-size:12px}
 .alert{margin-top:10px;padding:10px;border-radius:10px;background:#FEF2F2;border:1px solid #FCA5A5;color:#991B1B}.alert.acknowledged{background:#FFFBEB;border-color:#FCD34D;color:#92400E}
 .alert .btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.overdue{color:var(--amber);font-weight:600}
@@ -53,6 +53,8 @@ input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0
 .primary:hover{filter:brightness(1.05);box-shadow:0 10px 24px rgba(37,99,235,.28)}
 .primary:disabled{opacity:.6;cursor:wait}.toplang button{background:#fff}.toplang{display:flex;justify-content:flex-end;margin-bottom:28px}
 .hint{color:var(--mute);font-size:12.5px;margin-top:22px;line-height:1.6;padding-top:18px;border-top:1px solid var(--line)}.hint code{background:#F1F5F9;color:#334155;padding:2px 6px;border-radius:5px}
+.demobar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;margin-bottom:12px;border-radius:12px;background:#FFF7E6;border:1px solid #FCD9A5}.demobar .mute{font-size:12.5px}.primary.sm{width:auto;margin:0;padding:8px 14px;font-size:14px;box-shadow:none}
+.sens{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;font-size:14px}.sens select{width:auto;padding:6px 10px;font-size:14px}
 .demo{margin-top:22px;padding:16px;border-radius:12px;background:#F0FAFB;border:1px solid #BDE7EC}.demot{margin:0 0 10px;font-weight:600;color:#0E7490;font-size:14px}.dbtn{padding:11px;font-weight:600;color:var(--brand);border-color:#99DCE4}.dbtn:hover{background:#E6F6F8}
 .foot{color:#64748B;font-size:12px;position:relative;z-index:1}
 @media(max-width:820px){.auth{grid-template-columns:1fr}.brand{padding:28px;min-height:auto;border-right:none;border-bottom:1px solid var(--line)}.brand h1{font-size:28px}.feats,.ecg,.preview{display:none}}
@@ -68,22 +70,22 @@ details summary{cursor:pointer;color:var(--mute);margin-top:12px}
 <script>
 const T = {
  en:{board:"ICU board",chart:"Chart vitals",admit:"Admit",audit:"Audit log",logout:"Sign out",user:"Username",pass:"Password",signin:"Sign in",
-  risk:"Sepsis risk (6 h)",bed:"Bed",save:"Save & score",hr:"Heart rate (/min)",sbp:"Systolic BP",dbp:"Diastolic BP",resp:"Resp. rate (/min)",
+  risk:"Sepsis risk score (0–100)",baseline:"Building baseline",alertline:"alert line",basehint:"Kairo scores after 2 charted sets; NEWS2 covers until then.",bed:"Bed",save:"Save & score",hr:"Heart rate (/min)",sbp:"Systolic BP",dbp:"Diastolic BP",resp:"Resp. rate (/min)",
   spo2:"SpO2 (%)",temp:"Temperature (°C)",o2:"Oxygen",room:"Room air",lpm:"L/min oxygen",labs:"Lab results (optional)",
   ack:"Acknowledge",esc:"Escalate to doctor",resolve:"Resolve",lastchart:"Last charted",ago:"ago",never:"never",due:"vitals due",
   name:"Patient name",age:"Age",sex:"Sex",female:"Female",male:"Male",unit:"Unit",medical:"Medical ICU",surgical:"Surgical ICU",
   tagline:"See deterioration hours before it happens.",leadtxt:"Kairo watches every ICU bed and warns your team early, with clear reasons, even when vitals are charted by hand.",
   f1:"Early sepsis warning, hours before onset",f2:"Works with 4-hourly manual charting",f3:"Alerts, escalation and a full audit trail",
-  welcome:"Welcome back",staff:"Staff",adduser:"Add staff or reset password",adduserhint:"Using an existing username resets that person\u2019s password.",fullname:"Full name",role:"Role",nurse:"Nurse",doctor:"Doctor",admin:"Admin",saveuser:"Save account",created:"account created \u2014 they can sign in now",pwreset:"password reset",trydemo:"Try the live demo, no account needed",asnurse:"Enter as Nurse",asdoctor:"Enter as Doctor",demonote:"Demo ICU: real anonymised ICU records (PhysioNet), fictional names. Resets automatically. Not for clinical use.",example:"Example alert",signinsub:"Sign in to your ICU workspace",show:"Show",hide:"Hide",nologin:"No account yet? On the Kairo computer run:",noserver:"Cannot reach the Kairo server. Is it running?",
+  welcome:"Welcome back",sensitivity:"Alert sensitivity",conservative:"Conservative",standard:"Standard",high:"High",validated:"Tested on an unseen hospital",septicwarned:"of septic patients warned",alarmsday:"alerts per patient-day",democtl:"Demo controls",simulate:"Simulate deterioration (Bed 10)",resetdemo:"Reset demo",simhint:"Bed 10 worsens over 16 h: labs climb while vitals change only mildly.",resetconfirm:"Reset the demo ICU to its starting state?",nopatients:"No patients admitted.",staff:"Staff",adduser:"Add staff or reset password",adduserhint:"Using an existing username resets that person\u2019s password.",fullname:"Full name",role:"Role",nurse:"Nurse",doctor:"Doctor",admin:"Admin",saveuser:"Save account",created:"account created \u2014 they can sign in now",pwreset:"password reset",trydemo:"Try the live demo, no account needed",asnurse:"Enter as Nurse",asdoctor:"Enter as Doctor",demonote:"Demo ICU: real anonymised ICU records (PhysioNet), fictional names. Resets automatically. Not for clinical use.",example:"Example alert",signinsub:"Sign in to your ICU workspace",show:"Show",hide:"Hide",nologin:"No account yet? On the Kairo computer run:",noserver:"Cannot reach the Kairo server. Is it running?",
   discharge:"Discharge",reasons:"Why",nomodel:"No model loaded — NEWS2 only",alert:"ALERT",history:"Trend",disclaimer:"Research prototype — not a medical device. Clinical judgement always comes first."},
  hi:{board:"आईसीयू बोर्ड",chart:"वाइटल दर्ज करें",admit:"भर्ती",audit:"ऑडिट लॉग",logout:"लॉग आउट",user:"यूज़रनेम",pass:"पासवर्ड",signin:"लॉग इन",
-  risk:"सेप्सिस जोखिम (6 घं.)",bed:"बेड",save:"सेव करें",hr:"हृदय गति (/मिनट)",sbp:"सिस्टोलिक बीपी",dbp:"डायस्टोलिक बीपी",resp:"श्वसन दर (/मिनट)",
+  risk:"सेप्सिस जोखिम स्कोर (0–100)",baseline:"बेसलाइन बन रहा है",alertline:"अलर्ट रेखा",basehint:"2 एंट्री के बाद Kairo स्कोर देता है; तब तक NEWS2 सुरक्षा देता है।",bed:"बेड",save:"सेव करें",hr:"हृदय गति (/मिनट)",sbp:"सिस्टोलिक बीपी",dbp:"डायस्टोलिक बीपी",resp:"श्वसन दर (/मिनट)",
   spo2:"SpO2 (%)",temp:"तापमान (°C)",o2:"ऑक्सीजन",room:"सामान्य हवा",lpm:"ऑक्सीजन L/मिनट",labs:"लैब रिपोर्ट (वैकल्पिक)",
   ack:"देख लिया",esc:"डॉक्टर को बताएं",resolve:"निपटाया",lastchart:"पिछली एंट्री",ago:"पहले",never:"कभी नहीं",due:"वाइटल बाकी",
   name:"मरीज़ का नाम",age:"उम्र",sex:"लिंग",female:"महिला",male:"पुरुष",unit:"यूनिट",medical:"मेडिकल आईसीयू",surgical:"सर्जिकल आईसीयू",
   tagline:"बिगड़ने से घंटों पहले पहचानें।",leadtxt:"Kairo हर आईसीयू बेड पर नज़र रखता है और साफ़ कारणों के साथ आपकी टीम को पहले चेतावनी देता है — हाथ से लिखे वाइटल्स के साथ भी।",
   f1:"सेप्सिस की चेतावनी, घंटों पहले",f2:"हर 4 घंटे की मैनुअल एंट्री के साथ भी काम करता है",f3:"अलर्ट, एस्केलेशन और पूरा ऑडिट रिकॉर्ड",
-  welcome:"स्वागत है",staff:"स्टाफ",adduser:"स्टाफ जोड़ें या पासवर्ड रीसेट करें",adduserhint:"मौजूदा यूज़रनेम डालने पर उसका पासवर्ड रीसेट होगा।",fullname:"पूरा नाम",role:"भूमिका",nurse:"नर्स",doctor:"डॉक्टर",admin:"एडमिन",saveuser:"अकाउंट सेव करें",created:"अकाउंट बन गया — अब लॉग इन कर सकते हैं",pwreset:"पासवर्ड रीसेट हुआ",trydemo:"लाइव डेमो आज़माएं, अकाउंट की ज़रूरत नहीं",asnurse:"नर्स के रूप में",asdoctor:"डॉक्टर के रूप में",demonote:"डेमो आईसीयू: असली गुमनाम आईसीयू रिकॉर्ड (PhysioNet), काल्पनिक नाम। अपने आप रीसेट होता है। क्लिनिकल उपयोग के लिए नहीं।",example:"उदाहरण अलर्ट",signinsub:"अपने आईसीयू वर्कस्पेस में लॉग इन करें",show:"दिखाएं",hide:"छिपाएं",nologin:"अकाउंट नहीं है? Kairo कंप्यूटर पर चलाएं:",noserver:"Kairo सर्वर से कनेक्ट नहीं हो पा रहा। क्या यह चल रहा है?",
+  welcome:"स्वागत है",sensitivity:"अलर्ट संवेदनशीलता",conservative:"कम",standard:"सामान्य",high:"उच्च",validated:"अनदेखे अस्पताल पर परीक्षण",septicwarned:"सेप्सिस मरीज़ों को चेतावनी",alarmsday:"अलर्ट प्रति मरीज़-दिन",democtl:"डेमो कंट्रोल",simulate:"बिगड़ने का सिमुलेशन (बेड 10)",resetdemo:"डेमो रीसेट",simhint:"बेड 10, 16 घंटे में बिगड़ता है: लैब बढ़ते हैं, वाइटल्स में हल्का बदलाव।",resetconfirm:"डेमो आईसीयू को शुरुआती स्थिति में रीसेट करें?",nopatients:"कोई मरीज़ भर्ती नहीं।",staff:"स्टाफ",adduser:"स्टाफ जोड़ें या पासवर्ड रीसेट करें",adduserhint:"मौजूदा यूज़रनेम डालने पर उसका पासवर्ड रीसेट होगा।",fullname:"पूरा नाम",role:"भूमिका",nurse:"नर्स",doctor:"डॉक्टर",admin:"एडमिन",saveuser:"अकाउंट सेव करें",created:"अकाउंट बन गया — अब लॉग इन कर सकते हैं",pwreset:"पासवर्ड रीसेट हुआ",trydemo:"लाइव डेमो आज़माएं, अकाउंट की ज़रूरत नहीं",asnurse:"नर्स के रूप में",asdoctor:"डॉक्टर के रूप में",demonote:"डेमो आईसीयू: असली गुमनाम आईसीयू रिकॉर्ड (PhysioNet), काल्पनिक नाम। अपने आप रीसेट होता है। क्लिनिकल उपयोग के लिए नहीं।",example:"उदाहरण अलर्ट",signinsub:"अपने आईसीयू वर्कस्पेस में लॉग इन करें",show:"दिखाएं",hide:"छिपाएं",nologin:"अकाउंट नहीं है? Kairo कंप्यूटर पर चलाएं:",noserver:"Kairo सर्वर से कनेक्ट नहीं हो पा रहा। क्या यह चल रहा है?",
   discharge:"डिस्चार्ज",reasons:"कारण",nomodel:"मॉडल लोड नहीं — केवल NEWS2",alert:"चेतावनी",history:"ट्रेंड",disclaimer:"शोध प्रोटोटाइप — चिकित्सा उपकरण नहीं। हमेशा डॉक्टर का निर्णय पहले।"}};
 let lang = localStorage.getItem("lang")||"en", tok = sessionStorage.getItem("tok"), me=null, view="board", timer=null;
 const t = k => T[lang][k]||k, $ = s => document.querySelector(s), esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -112,7 +114,7 @@ async function render(){
     <div><h1>${t("tagline")}</h1><p class="lead">${t("leadtxt")}</p>
      <div class="feats"><div><b>✓</b>${t("f1")}</div><div><b>✓</b>${t("f2")}</div><div><b>✓</b>${t("f3")}</div></div>
      <div class="preview"><span class="eg">${t("example")}</span><div class="row"><b>${t("bed")} 04</b><span class="tagx">${t("alert")}</span></div>
-      <div class="row"><span class="pr">85%</span><span class="mute">NEWS2 <b>9</b></span></div><div class="mute">${t("risk")}</div>
+      <div class="row"><span class="pr">85</span><span class="mute">NEWS2 <b>9</b></span></div><div class="mute">${t("risk")}</div>
       <div class="chips"><span>lactate</span><span>temperature (12 h trend)</span><span>respiratory rate</span></div></div></div>
     <div class="foot">${t("disclaimer")}</div></section>
    <section class="formside"><form class="box" id="login" onsubmit="doLogin(event)">
@@ -140,7 +142,7 @@ async function doLogin(e){e.preventDefault();const f=e.target,b=$("#lbtn");b.dis
 async function renderBoard(){
   const b = await api("/api/board"), thr=b.threshold;
   const cards = b.patients.map(p=>{
-    const s=p.score||{}, r=s.risk, lvl = r==null ? (s.news2>=7?"high":s.news2>=5?"mid":"") : (r>=thr?"high":r>=thr*0.6?"mid":"");
+    const s=p.score||{}, base=(s.nsets??2)<2, r=base?null:s.risk, lvl = r==null ? (s.news2>=7?"high":s.news2>=5?"mid":"") : (r>=thr?"high":r>=thr*0.6?"mid":"");
     const [a,h]=ago(p.last_obs), L=p.latest, al=p.alert;
     const alertHtml = al?`<div class="alert ${al.status}"><b>${t("alert")} · ${al.status}</b>
       <div class="btns">${al.status==="open"?`<button class="amber" onclick="act(event,${al.id},'ack')">${t("ack")}</button>`:""}
@@ -148,30 +150,40 @@ async function renderBoard(){
       ${me.role!=="nurse"?`<button onclick="act(event,${al.id},'resolve')">${t("resolve")}</button>`:""}</div></div>`:"";
     return `<div class="card ${lvl} ${al&&al.status!=="acknowledged"?"alerting":""}" onclick="detail(${p.id})">
       <div class="row"><span class="bed">${t("bed")} ${esc(p.bed)}</span><span class="mute">${esc(p.name)}, ${p.age|0}</span></div>
-      <div class="row"><span class="risk">${r==null?"–":Math.round(r*100)+"%"}</span><span>NEWS2 <b>${s.news2??"–"}</b></span></div>
+      <div class="row"><span class="risk">${base?`<span class="basel">${t("baseline")}</span>`:(r==null?"–":Math.round(r*100))}</span><span>NEWS2 <b>${s.news2??"–"}</b></span></div>
       <div class="mute">${t("risk")}</div>
       <div class="chips">${(s.reasons||[]).map(x=>`<span>${esc(x)}</span>`).join("")}</div>
       <div class="mute" style="margin-top:6px">HR ${L.HR??"–"} · BP ${L.SBP??"–"}/${L.DBP??"–"} · RR ${L.Resp??"–"} · SpO2 ${L.O2Sat??"–"} · T ${L.Temp??"–"}</div>
       <div class="mute ${h>4?"overdue":""}">${t("lastchart")}: ${a}${h>4?" · "+t("due"):""}</div>${alertHtml}</div>`}).join("");
-  shell(`<div class="grid">${cards||'<p class="mute">No patients admitted.</p>'}</div>`);
+  const lv=(me.levels||{})[b.sensitivity]||{}, canSet=me.role==="admin"||(me.demo&&me.role==="doctor");
+  const sens=`<div class="sens"><span>${t("sensitivity")}:</span>${canSet?`<select onchange="setSens(this.value)">${["conservative","standard","high"].map(k=>`<option value="${k}" ${k===b.sensitivity?"selected":""}>${t(k)}</option>`).join("")}</select>`:`<b>${t(b.sensitivity)}</b>`}
+    ${lv.warned?`<span class="mute">${t("validated")}: ${Math.round(lv.warned*100)}% ${t("septicwarned")} · ${lv.alarms_per_day} ${t("alarmsday")}</span>`:""}</div>`;
+  const demobar=me.demo&&me.role!=="nurse"?`<div class="demobar"><b>${t("democtl")}</b><button class="primary sm" onclick="simulate(this)">▶ ${t("simulate")}</button><button onclick="resetDemo(this)">↺ ${t("resetdemo")}</button><span class="mute">${t("simhint")}</span></div>`:"";
+  shell(`${demobar}${sens}<div class="grid">${cards||`<p class="mute">${t("nopatients")}</p>`}</div>`);
   timer=setInterval(()=>view==="board"&&!$(".modal")&&renderBoard(),30000);
 }
+async function setSens(v){try{await api("/api/settings/sensitivity",{method:"POST",body:JSON.stringify({level:v})});me=null;me=await api("/api/me");renderBoard()}catch(err){alert(err.message)}}
+async function simulate(btn){btn.disabled=true;btn.textContent="…";try{const r=await api("/api/demo/simulate",{method:"POST"});await renderBoard();
+  const p=(await api("/api/board")).patients.find(x=>x.bed==="10");if(p)detail(p.id)}catch(err){alert(err.message);btn.disabled=false}}
+async function resetDemo(btn){if(!confirm(t("resetconfirm")))return;btn.disabled=true;try{await api("/api/demo/reset",{method:"POST"});renderBoard()}catch(err){alert(err.message);btn.disabled=false}}
 async function act(e,id,a){e.stopPropagation();let body={};if(a==="resolve"){const n=prompt("Note / action taken:");if(n===null)return;body={note:n}}
   try{await api(`/api/alerts/${id}/${a}`,{method:"POST",body:JSON.stringify(body)});renderBoard()}catch(err){alert(err.message)}}
 
-function spark(points,color,lo,hi,ref){ if(points.length<2) return `<svg viewBox="0 0 600 160"><text x="10" y="80" fill="#64748B">not enough data</text></svg>`;
+function spark(points,color,lo,hi,ref,unit=""){ if(points.length<2) return `<svg viewBox="0 0 600 160"><text x="10" y="80" fill="#64748B">not enough data</text></svg>`;
   const xs=points.map(p=>+new Date(p[0])),x0=Math.min(...xs),x1=Math.max(...xs)||x0+1, Y=v=>150-(v-lo)/(hi-lo)*140, X=x=>10+(x-x0)/(x1-x0||1)*580;
   const d=points.map((p,i)=>(i?"L":"M")+X(xs[i]).toFixed(1)+","+Y(p[1]).toFixed(1)).join(" ");
-  return `<svg viewBox="0 0 600 160">${ref!=null?`<line x1="10" x2="590" y1="${Y(ref)}" y2="${Y(ref)}" stroke="#ef4444" stroke-dasharray="4"/>`:""}<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5"/></svg>`;}
+  return `<svg viewBox="0 0 600 160">${ref!=null?`<line x1="10" x2="590" y1="${Y(ref)}" y2="${Y(ref)}" stroke="#ef4444" stroke-dasharray="4"/>`:""}<text x="590" y="${Math.max(14,Math.min(152,Y(points.at(-1)[1])-8))}" text-anchor="end" font-size="13" font-weight="600" fill="${color}">${Math.round(points.at(-1)[1]*10)/10}${unit}</text>${ref!=null?`<text x="14" y="${Y(ref)-6}" font-size="11.5" fill="#b91c1c">${t("alertline")} ${Math.round(ref)}</text>`:""}<path d="${d}" fill="none" stroke="${color}" stroke-width="2.5"/></svg>`;}
 async function detail(id){
   const d=await api(`/api/patients/${id}`), p=d.patient, me2=me;
   const series=v=>d.observations.filter(o=>o.var===v).map(o=>[o.ts,o.value]);
-  const risk=d.scores.filter(s=>s.risk!=null).map(s=>[s.ts,s.risk]);
+  const risk=d.scores.filter(s=>s.risk!=null&&(s.nsets??2)>=2).map(s=>[s.ts,s.risk]);
   const div=document.createElement("div");div.className="modal";div.onclick=e=>{if(e.target===div)div.remove()};
   div.innerHTML=`<div class="panel"><div class="row"><h3>${t("bed")} ${esc(p.bed)} — ${esc(p.name)}</h3><button onclick="this.closest('.modal').remove()">✕</button></div>
-   <b>${t("risk")}</b>${spark(risk,"#ef4444",0,1,null)}
+   <b>${t("risk")}</b>${spark(risk.map(([a,b])=>[a,b*100]),"#ef4444",0,100,me.threshold!=null?me.threshold*100:null)}
    <b>HR</b>${spark(series("HR"),"#3b82f6",30,180)}<b>SBP / MAP</b>${spark(series("SBP"),"#22c55e",50,200)}
    <b>RR</b>${spark(series("Resp"),"#f59e0b",5,45)}<b>Temp</b>${spark(series("Temp"),"#e879f9",34,41)}
+   ${series("Lactate").length>1?`<b>Lactate (mmol/L)</b>${spark(series("Lactate"),"#b45309",0,8)}`:""}
+   ${series("WBC").length>1?`<b>WBC (×10³/µL)</b>${spark(series("WBC"),"#7c3aed",0,30)}`:""}
    ${me2.role!=="nurse"?`<p><button class="red" onclick="discharge(${p.id})">${t("discharge")}</button></p>`:""}</div>`;
   document.body.appendChild(div);
 }
@@ -187,13 +199,13 @@ async function renderChart(){
    <div><label>${t("lpm")}</label><input name="lpm" type="number" step="0.5" disabled></div></div>
    <details><summary>${t("labs")}</summary><div class="three">${lab("WBC","WBC (×10³/µL)")}${lab("Lactate","Lactate (mmol/L)")}${lab("Creatinine","Creatinine (mg/dL)")}
    ${lab("Platelets","Platelets (×10³/µL)","1")}${lab("Glucose","Glucose (mg/dL)","1")}${lab("BUN","Urea/BUN (mg/dL)","1")}${lab("Hgb","Hb (g/dL)")}${lab("Potassium","K⁺ (mmol/L)")}${lab("Bilirubin_total","Bilirubin (mg/dL)")}</div></details>
-   <p><button style="width:100%;padding:14px">${t("save")}</button></p><div id="omsg"></div></form>`);
+   <p><button class="primary">${t("save")}</button></p><div id="omsg"></div></form>`);
 }
 async function saveObs(e){e.preventDefault();const f=e.target, v={};
   for(const n of ["HR","SBP","DBP","Resp","O2Sat","Temp","WBC","Lactate","Creatinine","Platelets","Glucose","BUN","Hgb","Potassium","Bilirubin_total"]) if(f[n].value!=="") v[n]=+f[n].value;
   v.FiO2 = f.o2mode.value==="room"?0.21:Math.min(0.21+0.04*(+f.lpm.value||0),1);
   try{const r=await api(`/api/patients/${f.pid.value}/observations`,{method:"POST",body:JSON.stringify({values:v})});
-    $("#omsg").innerHTML=`<div class="msg ${r.alert?"err":""}">${r.alert?"⚠️ "+t("alert")+" — ":""}${t("risk")}: <b>${r.risk==null?"–":Math.round(r.risk*100)+"%"}</b> · NEWS2 <b>${r.news2}</b>${r.reasons.length?"<br>"+t("reasons")+": "+r.reasons.map(esc).join(", "):""}</div>`;
+    $("#omsg").innerHTML=`<div class="msg ${r.alert?"err":""}">${r.alert?"⚠️ "+t("alert")+" — ":""}${t("risk")}: <b>${r.n_sets<2?t("baseline"):(r.risk==null?"–":Math.round(r.risk*100))}</b> · NEWS2 <b>${r.news2}</b>${r.reasons.length?"<br>"+t("reasons")+": "+r.reasons.map(esc).join(", "):""}</div>`;
     for(const el of f.querySelectorAll("input[type=number]")) el.value="";}
   catch(err){$("#omsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
 

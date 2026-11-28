@@ -20,6 +20,7 @@ from .engine import Engine
 ESCALATE_AFTER_MIN = 15   # unacknowledged alerts auto-escalate to doctors
 SNOOZE_H = 6              # no new alert for the same patient within this window
 NEWS2_ALERT = 7           # safety net: NEWS2 >= 7 always alerts, model or not
+MIN_SETS = 2              # Kairo needs at least 2 charted sets of vitals before its score is used
 VITAL_RANGES = {"HR": (20, 250), "SBP": (40, 280), "DBP": (20, 180), "MAP": (20, 200), "Resp": (4, 70),
                 "O2Sat": (50, 100), "Temp": (30, 43), "FiO2": (0.21, 1.0), "WBC": (0, 200), "Lactate": (0, 30),
                 "Creatinine": (0, 30), "Platelets": (0, 2000), "Glucose": (10, 1500), "BUN": (0, 300),
@@ -85,8 +86,24 @@ def demo_login(body: DemoLogin):
 
 @app.get("/api/me")
 def me(user: dict = Depends(current_user)):
+    _sync_sensitivity()
     return {k: user[k] for k in ("username", "name", "role")} | {
-        "model": getattr(engine, "model_dir", None), "threshold": engine.threshold}
+        "model": getattr(engine, "model_dir", None), "threshold": engine.threshold, "demo": db.DEMO,
+        "sensitivity": engine.sensitivity, "levels": engine.levels}
+
+
+class Sensitivity(BaseModel):
+    level: str = Field(pattern=r"^(conservative|standard|high)$")
+
+
+@app.post("/api/settings/sensitivity")
+def set_sensitivity(body: Sensitivity, user: dict = Depends(current_user)):
+    """Alert sensitivity: admins on real installs; doctors too on the public demo."""
+    if user["role"] != "admin" and not (db.DEMO and user["role"] == "doctor"):
+        raise HTTPException(403, "Only an admin can change alert sensitivity")
+    db.set_setting(con, "sensitivity", body.level)
+    db.audit(con, user["id"], "sensitivity_changed", {"level": body.level})
+    return {"ok": True, "level": body.level}
 
 
 # ---------- patients ----------
@@ -131,14 +148,22 @@ class Observation(BaseModel):
     ts: str | None = None   # ISO time; default now
 
 
+def _sync_sensitivity() -> None:
+    engine.sensitivity = db.get_setting(con, "sensitivity", "high" if db.DEMO else "standard")
+
+
 def rescore(pid: int) -> dict:
+    _sync_sensitivity()
     p = _patient(pid)
     obs = [dict(r) for r in con.execute("SELECT ts,var,value FROM observations WHERE patient_id=? ORDER BY ts", (pid,))]
     s = engine.score(obs, p["admitted_at"], p["age"], p["gender"], p["unit"])
     ts = db.now()
-    con.execute("INSERT INTO scores (patient_id,ts,risk,news2,reasons) VALUES (?,?,?,?,?)",
-                (pid, ts, s["risk"], s["news2"], json.dumps(s["reasons"])))
-    high = (s["risk"] is not None and s["risk"] >= engine.threshold) or s["news2"] >= NEWS2_ALERT
+    if s["n_sets"] < MIN_SETS:
+        s["reasons"] = []  # no trend yet: nothing meaningful to explain
+    con.execute("INSERT INTO scores (patient_id,ts,risk,news2,reasons,nsets) VALUES (?,?,?,?,?,?)",
+                (pid, ts, s["risk"], s["news2"], json.dumps(s["reasons"]), s["n_sets"]))
+    model_ready = s["n_sets"] >= MIN_SETS
+    high = (model_ready and s["risk"] is not None and s["risk"] >= engine.threshold) or s["news2"] >= NEWS2_ALERT
     recent = con.execute("SELECT 1 FROM alerts WHERE patient_id=? AND (status!='resolved' OR created_at>?)",
                          (pid, (datetime.now(timezone.utc) - timedelta(hours=SNOOZE_H)).isoformat())).fetchone()
     s["alert"] = False
@@ -176,7 +201,7 @@ def add_observations(pid: int, body: Observation, user: dict = Depends(require("
 def patient_detail(pid: int, user: dict = Depends(current_user)):
     p = _patient(pid)
     obs = [dict(r) for r in con.execute("SELECT ts,var,value FROM observations WHERE patient_id=? ORDER BY ts", (pid,))]
-    scores = [dict(r) for r in con.execute("SELECT ts,risk,news2,reasons FROM scores WHERE patient_id=? ORDER BY ts", (pid,))]
+    scores = [dict(r) for r in con.execute("SELECT ts,risk,news2,reasons,nsets FROM scores WHERE patient_id=? ORDER BY ts", (pid,))]
     return {"patient": p, "observations": obs, "scores": scores}
 
 
@@ -191,11 +216,12 @@ def _auto_escalate() -> None:
 
 @app.get("/api/board")
 def board(user: dict = Depends(current_user)):
+    _sync_sensitivity()
     _auto_escalate()
     out = []
     for p in con.execute("SELECT * FROM patients WHERE discharged_at IS NULL ORDER BY bed"):
         p = dict(p)
-        s = con.execute("SELECT ts,risk,news2,reasons FROM scores WHERE patient_id=? ORDER BY id DESC LIMIT 1",
+        s = con.execute("SELECT ts,risk,news2,reasons,nsets FROM scores WHERE patient_id=? ORDER BY id DESC LIMIT 1",
                         (p["id"],)).fetchone()
         latest = {r["var"]: r["value"] for r in con.execute(
             "SELECT var,value FROM observations WHERE patient_id=? AND id IN "
@@ -205,8 +231,9 @@ def board(user: dict = Depends(current_user)):
                         (p["id"],)).fetchone()
         out.append({**p, "score": dict(s) | {"reasons": json.loads(s["reasons"])} if s else None,
                     "latest": latest, "last_obs": last_obs, "alert": dict(a) if a else None})
-    out.sort(key=lambda r: -(r["score"]["risk"] or 0) if r["score"] else 0)
-    return {"patients": out, "threshold": engine.threshold}
+    out.sort(key=lambda r: -((r["score"]["risk"] or 0) if (r["score"]["nsets"] or 0) >= MIN_SETS else r["score"]["news2"] / 100)
+             if r["score"] else 0)
+    return {"patients": out, "threshold": engine.threshold, "sensitivity": engine.sensitivity}
 
 
 class Resolve(BaseModel):
@@ -281,6 +308,56 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+# ---------- demo controls (demo mode only) ----------
+def _demo_only(user: dict) -> None:
+    if not db.DEMO:
+        raise HTTPException(404, "Not available")
+
+
+@app.post("/api/demo/reset")
+def demo_reset(user: dict = Depends(current_user)):
+    _demo_only(user)
+    for tbl in ("observations", "scores", "alerts", "patients", "audit", "settings"):
+        con.execute(f"DELETE FROM {tbl}")
+    con.commit()
+    _seed_demo()
+    return {"ok": True}
+
+
+@app.post("/api/demo/simulate")
+def demo_simulate(user: dict = Depends(current_user)):
+    """Bed 10 deteriorates over 16 h: labs worsen while bedside vitals change only mildly."""
+    _demo_only(user)
+    from datetime import datetime, timedelta, timezone
+    row = con.execute("SELECT id FROM patients WHERE bed='10' AND discharged_at IS NULL").fetchone()
+    if not row:
+        raise HTTPException(400, "Bed 10 is not occupied. Reset the demo first.")
+    pid, p = row["id"], _patient(row["id"])
+    now = datetime.now(timezone.utc)
+    con.execute("DELETE FROM alerts WHERE patient_id=?", (pid,))
+    con.execute("DELETE FROM scores WHERE patient_id=?", (pid,))
+    con.execute("DELETE FROM observations WHERE patient_id=? AND ts>?", (pid, (now - timedelta(hours=17)).isoformat()))
+    obs = [dict(r) for r in con.execute("SELECT ts,var,value FROM observations WHERE patient_id=? ORDER BY ts", (pid,))]
+    _sync_sensitivity()
+    for h, f in ((-16, 0), (-12, .3), (-8, .55), (-4, .8), (0, 1.15)):
+        ts = (now + timedelta(hours=h)).isoformat(timespec="seconds")
+        v = dict(HR=90 + 18 * f, SBP=120 - 12 * f, DBP=70 - 8 * f, MAP=86 - 9 * f, Resp=18 + 3 * f, O2Sat=97 - f,
+                 Temp=37.4 + 1.0 * f, FiO2=0.21, WBC=10 + 11 * f, Lactate=1.5 + 3.0 * f, Creatinine=0.9 + 1.5 * f,
+                 Platelets=220 - 120 * f, BUN=16 + 24 * f, Glucose=130 + 60 * f, Bilirubin_total=0.8 + 1.6 * f)
+        v = {k: (round(x, 1) if k in ("Temp", "FiO2", "WBC", "Lactate", "Creatinine", "Bilirubin_total") else round(x))
+             for k, x in v.items()}
+        con.executemany("INSERT INTO observations (patient_id,ts,var,value,user_id) VALUES (?,?,?,?,NULL)",
+                        [(pid, ts, k, x) for k, x in v.items()])
+        obs += [{"ts": ts, "var": k, "value": x} for k, x in v.items()]
+        if h < 0:  # trend points for the chart
+            sc = engine.score(obs, p["admitted_at"], p["age"], p["gender"], p["unit"])
+            con.execute("INSERT INTO scores (patient_id,ts,risk,news2,reasons,nsets) VALUES (?,?,?,?,?,?)",
+                        (pid, ts, sc["risk"], sc["news2"], json.dumps(sc["reasons"]), sc["n_sets"]))
+    con.commit()
+    db.audit(con, user["id"], "demo_simulation", {"patient_id": pid})
+    return rescore(pid) | {"bed": "10", "name": p["name"]}
+
+
 # ---------- public demo: seed a fresh demo ICU on first start ----------
 def _seed_demo() -> None:
     import secrets
@@ -288,7 +365,9 @@ def _seed_demo() -> None:
     if con.execute("SELECT COUNT(*) FROM patients").fetchone()[0]:
         return
     for user, role, name in (("demo.nurse", "nurse", "Nurse Priya (demo)"), ("demo.doctor", "doctor", "Dr. Singh (demo)")):
-        db.create_user(con, user, secrets.token_urlsafe(16), role, name)
+        if not con.execute("SELECT 1 FROM users WHERE username=?", (user,)).fetchone():
+            db.create_user(con, user, secrets.token_urlsafe(16), role, name)
+    db.set_setting(con, "sensitivity", "high")
     load_demo(con, rescore)
 
 
