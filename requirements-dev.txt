@@ -1,5 +1,6 @@
 # Research + tests: training, evaluation, experiments
 -r requirements.txt
+lightgbm>=4.3
 pyarrow>=14
 scikit-learn>=1.4
 pyyaml>=6

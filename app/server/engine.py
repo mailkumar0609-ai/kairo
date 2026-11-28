@@ -50,7 +50,7 @@ class Engine:
         for d in (os.environ.get("KAIRO_MODEL_DIR"), str(Path(__file__).resolve().parents[1] / "model"),
                   "models/lgbm_sparse_4h", "models/lgbm_baseline"):
             if d and (Path(d) / "model.txt").exists():
-                self.model, self.meta = M.load(d)
+                self.model, self.meta = M.load_lite(d)
                 self.model_dir = d
                 break
 

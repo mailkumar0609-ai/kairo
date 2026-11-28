@@ -1,0 +1,14 @@
+# Run from the repo root:  docker compose -f deploy/docker/docker-compose.yml up -d
+# First admin:  docker compose -f deploy/docker/docker-compose.yml exec kairo python scripts/create_user.py icu.admin --role admin
+services:
+  kairo:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - kairo-data:/data          # database + secret key survive restarts and upgrades
+    restart: unless-stopped
+volumes:
+  kairo-data:
