@@ -12,7 +12,7 @@ Roadmap: circulatory failure, respiratory failure, AKI, mortality → transforme
 ## Quick start
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 
 make demo        # synthetic data → full pipeline → model (no download, ~10 s)
 make test        # leakage + label tests

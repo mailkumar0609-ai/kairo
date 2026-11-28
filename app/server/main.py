@@ -7,7 +7,6 @@ Research prototype. Not a medical device.
 from __future__ import annotations
 
 import json
-import secrets
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -34,8 +33,8 @@ STATIC = Path(__file__).parent / "static"
 
 # ---------- auth ----------
 def current_user(authorization: str = Header(default="")) -> dict:
-    token = authorization.removeprefix("Bearer ").strip()
-    row = con.execute("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=?", (token,)).fetchone()
+    uid = db.read_token(authorization.removeprefix("Bearer ").strip())
+    row = con.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone() if uid else None
     if not row:
         raise HTTPException(401, "Not signed in")
     return dict(row)
@@ -60,10 +59,28 @@ def login(body: Login):
     if not row or db.hash_pw(body.password, row["salt"])[1] != row["pw_hash"]:
         db.audit(con, None, "login_failed", {"username": body.username})
         raise HTTPException(401, "Wrong username or password")
-    token = secrets.token_urlsafe(32)
-    con.execute("INSERT INTO sessions VALUES (?,?,?)", (token, row["id"], db.now()))
     db.audit(con, row["id"], "login")
-    return {"token": token, "name": row["name"], "role": row["role"]}
+    return {"token": db.make_token(row["id"]), "name": row["name"], "role": row["role"]}
+
+
+@app.get("/api/config")
+def config():
+    return {"demo": db.DEMO}
+
+
+class DemoLogin(BaseModel):
+    role: str
+
+
+@app.post("/api/demo-login")
+def demo_login(body: DemoLogin):
+    """Public demo only: one-click sign-in as the demo nurse or doctor. Disabled on real installs."""
+    if not db.DEMO:
+        raise HTTPException(404, "Not available")
+    row = con.execute("SELECT * FROM users WHERE role=? ORDER BY id LIMIT 1", (body.role,)).fetchone()
+    if not row or body.role not in ("nurse", "doctor"):
+        raise HTTPException(400, "Unknown demo role")
+    return {"token": db.make_token(row["id"], hours=2), "name": row["name"], "role": row["role"]}
 
 
 @app.get("/api/me")
@@ -228,3 +245,18 @@ def audit_log(limit: int = 200, user: dict = Depends(require("admin", "doctor"))
 @app.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
+
+
+# ---------- public demo: seed a fresh demo ICU on first start ----------
+def _seed_demo() -> None:
+    import secrets
+    from .demo import load_demo
+    if con.execute("SELECT COUNT(*) FROM patients").fetchone()[0]:
+        return
+    for user, role, name in (("demo.nurse", "nurse", "Nurse Priya (demo)"), ("demo.doctor", "doctor", "Dr. Singh (demo)")):
+        db.create_user(con, user, secrets.token_urlsafe(16), role, name)
+    load_demo(con, rescore)
+
+
+if db.DEMO:
+    _seed_demo()

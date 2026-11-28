@@ -52,6 +52,7 @@ input:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0
 .primary:hover{filter:brightness(1.05);box-shadow:0 10px 24px rgba(37,99,235,.28)}
 .primary:disabled{opacity:.6;cursor:wait}.toplang button{background:#fff}.toplang{display:flex;justify-content:flex-end;margin-bottom:28px}
 .hint{color:var(--mute);font-size:12.5px;margin-top:22px;line-height:1.6;padding-top:18px;border-top:1px solid var(--line)}.hint code{background:#F1F5F9;color:#334155;padding:2px 6px;border-radius:5px}
+.demo{margin-top:22px;padding:16px;border-radius:12px;background:#F0FAFB;border:1px solid #BDE7EC}.demot{margin:0 0 10px;font-weight:600;color:#0E7490;font-size:14px}.dbtn{padding:11px;font-weight:600;color:var(--brand);border-color:#99DCE4}.dbtn:hover{background:#E6F6F8}
 .foot{color:#64748B;font-size:12px;position:relative;z-index:1}
 @media(max-width:820px){.auth{grid-template-columns:1fr}.brand{padding:28px;min-height:auto;border-right:none;border-bottom:1px solid var(--line)}.brand h1{font-size:28px}.feats,.ecg,.preview{display:none}}
 .modal{position:fixed;inset:0;background:rgba(15,27,45,.45);display:flex;align-items:center;justify-content:center;z-index:9}
@@ -72,7 +73,7 @@ const T = {
   name:"Patient name",age:"Age",sex:"Sex",female:"Female",male:"Male",unit:"Unit",medical:"Medical ICU",surgical:"Surgical ICU",
   tagline:"See deterioration hours before it happens.",leadtxt:"Kairo watches every ICU bed and warns your team early, with clear reasons, even when vitals are charted by hand.",
   f1:"Early sepsis warning, hours before onset",f2:"Works with 4-hourly manual charting",f3:"Alerts, escalation and a full audit trail",
-  welcome:"Welcome back",example:"Example alert",signinsub:"Sign in to your ICU workspace",show:"Show",hide:"Hide",nologin:"No account yet? On the Kairo computer run:",noserver:"Cannot reach the Kairo server. Is it running?",
+  welcome:"Welcome back",trydemo:"Try the live demo, no account needed",asnurse:"Enter as Nurse",asdoctor:"Enter as Doctor",demonote:"Demo ICU: real anonymised ICU records (PhysioNet), fictional names. Resets automatically. Not for clinical use.",example:"Example alert",signinsub:"Sign in to your ICU workspace",show:"Show",hide:"Hide",nologin:"No account yet? On the Kairo computer run:",noserver:"Cannot reach the Kairo server. Is it running?",
   discharge:"Discharge",reasons:"Why",nomodel:"No model loaded — NEWS2 only",alert:"ALERT",history:"Trend",disclaimer:"Research prototype — not a medical device. Clinical judgement always comes first."},
  hi:{board:"आईसीयू बोर्ड",chart:"वाइटल दर्ज करें",admit:"भर्ती",audit:"ऑडिट लॉग",logout:"लॉग आउट",user:"यूज़रनेम",pass:"पासवर्ड",signin:"लॉग इन",
   risk:"सेप्सिस जोखिम (6 घं.)",bed:"बेड",save:"सेव करें",hr:"हृदय गति (/मिनट)",sbp:"सिस्टोलिक बीपी",dbp:"डायस्टोलिक बीपी",resp:"श्वसन दर (/मिनट)",
@@ -81,7 +82,7 @@ const T = {
   name:"मरीज़ का नाम",age:"उम्र",sex:"लिंग",female:"महिला",male:"पुरुष",unit:"यूनिट",medical:"मेडिकल आईसीयू",surgical:"सर्जिकल आईसीयू",
   tagline:"बिगड़ने से घंटों पहले पहचानें।",leadtxt:"Kairo हर आईसीयू बेड पर नज़र रखता है और साफ़ कारणों के साथ आपकी टीम को पहले चेतावनी देता है — हाथ से लिखे वाइटल्स के साथ भी।",
   f1:"सेप्सिस की चेतावनी, घंटों पहले",f2:"हर 4 घंटे की मैनुअल एंट्री के साथ भी काम करता है",f3:"अलर्ट, एस्केलेशन और पूरा ऑडिट रिकॉर्ड",
-  welcome:"स्वागत है",example:"उदाहरण अलर्ट",signinsub:"अपने आईसीयू वर्कस्पेस में लॉग इन करें",show:"दिखाएं",hide:"छिपाएं",nologin:"अकाउंट नहीं है? Kairo कंप्यूटर पर चलाएं:",noserver:"Kairo सर्वर से कनेक्ट नहीं हो पा रहा। क्या यह चल रहा है?",
+  welcome:"स्वागत है",trydemo:"लाइव डेमो आज़माएं, अकाउंट की ज़रूरत नहीं",asnurse:"नर्स के रूप में",asdoctor:"डॉक्टर के रूप में",demonote:"डेमो आईसीयू: असली गुमनाम आईसीयू रिकॉर्ड (PhysioNet), काल्पनिक नाम। अपने आप रीसेट होता है। क्लिनिकल उपयोग के लिए नहीं।",example:"उदाहरण अलर्ट",signinsub:"अपने आईसीयू वर्कस्पेस में लॉग इन करें",show:"दिखाएं",hide:"छिपाएं",nologin:"अकाउंट नहीं है? Kairo कंप्यूटर पर चलाएं:",noserver:"Kairo सर्वर से कनेक्ट नहीं हो पा रहा। क्या यह चल रहा है?",
   discharge:"डिस्चार्ज",reasons:"कारण",nomodel:"मॉडल लोड नहीं — केवल NEWS2",alert:"चेतावनी",history:"ट्रेंड",disclaimer:"शोध प्रोटोटाइप — चिकित्सा उपकरण नहीं। हमेशा डॉक्टर का निर्णय पहले।"}};
 let lang = localStorage.getItem("lang")||"en", tok = sessionStorage.getItem("tok"), me=null, view="board", timer=null;
 const t = k => T[lang][k]||k, $ = s => document.querySelector(s), esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -103,7 +104,8 @@ async function logout(){tok=null;sessionStorage.removeItem("tok");render()}
 
 async function render(){
   clearInterval(timer);
-  if(!tok){ $("#app").innerHTML=`<div class="auth">
+  if(!tok){ const cfg=await fetch("/api/config").then(r=>r.json()).catch(()=>({}));
+   $("#app").innerHTML=`<div class="auth">
    <section class="brand"><div class="logo"><i>K</i>KAIRO</div>
     <svg class="ecg" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 60 H300 l20 -8 l15 8 H420 l12 -50 l14 95 l12 -60 l10 15 H700 l20 -8 l15 8 H820 l12 -50 l14 95 l12 -60 l10 15 H1200"/></svg>
     <div><h1>${t("tagline")}</h1><p class="lead">${t("leadtxt")}</p>
@@ -119,7 +121,8 @@ async function render(){
     <label>${t("pass")}</label><div class="field"><input name="p" type="password" autocomplete="current-password" required>
      <button type="button" class="eye" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'${t("show")}':'${t("hide")}'">${t("show")}</button></div>
     <button class="primary" id="lbtn">${t("signin")}</button><div id="lmsg"></div>
-    <p class="hint">${t("nologin")}<br><code>python scripts/create_user.py yourname --role admin</code></p>
+    ${cfg.demo?`<div class="demo"><p class="demot">${t("trydemo")}</p><div class="two"><button type="button" class="dbtn" onclick="demoLogin('nurse')">${t("asnurse")}</button><button type="button" class="dbtn" onclick="demoLogin('doctor')">${t("asdoctor")}</button></div><p class="hint" style="border:none;padding:0;margin-top:12px">${t("demonote")}</p></div>`
+     :`<p class="hint">${t("nologin")}<br><code>python scripts/create_user.py yourname --role admin</code></p>`}
    </form></section></div>`; return; }
   me = me || await api("/api/me");
   if(view==="board") return renderBoard();
@@ -127,6 +130,7 @@ async function render(){
   if(view==="admit") return renderAdmit();
   if(view==="audit") return renderAudit();
 }
+async function demoLogin(role){try{const r=await api("/api/demo-login",{method:"POST",body:JSON.stringify({role})});tok=r.token;sessionStorage.setItem("tok",tok);me=null;view=role==="nurse"?"chart":"board";render()}catch(err){$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message)}</div>`}}
 async function doLogin(e){e.preventDefault();const f=e.target,b=$("#lbtn");b.disabled=true;b.textContent="…";
   try{const r=await api("/api/login",{method:"POST",body:JSON.stringify({username:f.u.value,password:f.p.value})});tok=r.token;sessionStorage.setItem("tok",tok);me=null;view=r.role==="nurse"?"chart":"board";render()}
   catch(err){b.disabled=false;b.textContent=t("signin");$("#lmsg").innerHTML=`<div class="msg err">${esc(err.message==="Failed to fetch"?t("noserver"):err.message)}</div>`}}

@@ -40,3 +40,13 @@ def test_full_flow():
     assert client.post(f"/api/alerts/{aid}/resolve", headers=D, json={"note": "fluids + cultures"}).status_code == 200
     actions = [a["action"] for a in client.get("/api/audit", headers=D).json()]
     assert {"alert_created", "alert_ack", "alert_resolve", "observations", "admit"} <= set(actions)
+
+
+def test_demo_login_disabled_on_real_install():
+    assert client.post("/api/demo-login", json={"role": "nurse"}).status_code == 404
+    assert client.get("/api/config").json() == {"demo": False}
+
+
+def test_tampered_token_rejected():
+    tok = client.post("/api/login", json={"username": "d", "password": "test-pass-123"}).json()["token"]
+    assert client.get("/api/me", headers={"Authorization": f"Bearer {tok[:-1]}0"}).status_code == 401

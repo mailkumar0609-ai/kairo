@@ -2,13 +2,16 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
+import time
 import json
 import os
 import secrets
 import sqlite3
 from datetime import datetime, timezone
 
-DB_PATH = os.environ.get("KAIRO_DB", "kairo.db")
+DEMO = os.environ.get("KAIRO_DEMO") == "1"
+DB_PATH = os.environ.get("KAIRO_DB", "/tmp/kairo-demo.db" if DEMO else "kairo.db")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT,
@@ -56,3 +59,32 @@ def audit(con, user_id: int | None, action: str, detail: dict | str = "") -> Non
     con.execute("INSERT INTO audit (ts,user_id,action,detail) VALUES (?,?,?,?)",
                 (now(), user_id, action, json.dumps(detail) if isinstance(detail, dict) else detail))
     con.commit()
+
+
+def secret() -> bytes:
+    """Signing key: KAIRO_SECRET env var, else a random key kept next to the database."""
+    if os.environ.get("KAIRO_SECRET"):
+        return os.environ["KAIRO_SECRET"].encode()
+    path = os.path.join(os.path.dirname(os.path.abspath(DB_PATH)), ".kairo_secret")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(secrets.token_hex(32))
+    return open(path).read().strip().encode()
+
+
+def make_token(user_id: int, hours: int = 12) -> str:
+    """Stateless signed token: works across server restarts and multiple instances."""
+    body = f"{user_id}.{int(time.time()) + hours * 3600}"
+    sig = hmac.new(secret(), body.encode(), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+
+def read_token(token: str) -> int | None:
+    try:
+        uid, exp, sig = token.split(".")
+    except ValueError:
+        return None
+    good = hmac.new(secret(), f"{uid}.{exp}".encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, good) or int(exp) < time.time():
+        return None
+    return int(uid)

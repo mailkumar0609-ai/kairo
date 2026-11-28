@@ -1,0 +1,13 @@
+data
+models
+reports
+dist
+tests
+scripts
+docs
+configs
+notebooks
+deploy
+*.db
+.venv
+app/dashboard.py
