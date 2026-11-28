@@ -235,6 +235,35 @@ def alert_action(aid: int, action: str, body: Resolve | None = None, user: dict 
     return {"ok": True}
 
 
+# ---------- staff accounts (admin) ----------
+class NewUser(BaseModel):
+    username: str = Field(min_length=3, max_length=40, pattern=r"^[a-zA-Z0-9._-]+$")
+    name: str = Field(min_length=1, max_length=80)
+    role: str = Field(pattern=r"^(nurse|doctor|admin)$")
+    password: str = Field(min_length=8, max_length=128)
+
+
+@app.get("/api/users")
+def list_users(user: dict = Depends(require("admin"))):
+    return [dict(r) for r in con.execute("SELECT id, username, name, role FROM users ORDER BY role, username")]
+
+
+@app.post("/api/users")
+def add_user(body: NewUser, user: dict = Depends(require("admin"))):
+    """Create a staff account, or reset the password if the username exists."""
+    uname = body.username.strip().lower()
+    existed = con.execute("SELECT 1 FROM users WHERE username=?", (uname,)).fetchone() is not None
+    if existed:
+        salt, h = db.hash_pw(body.password)
+        con.execute("UPDATE users SET name=?, role=?, salt=?, pw_hash=? WHERE username=?",
+                    (body.name, body.role, salt, h, uname))
+        con.commit()
+    else:
+        db.create_user(con, uname, body.password, body.role, body.name)
+    db.audit(con, user["id"], "user_reset" if existed else "user_created", {"username": uname, "role": body.role})
+    return {"ok": True, "username": uname, "reset": existed}
+
+
 @app.get("/api/audit")
 def audit_log(limit: int = 200, user: dict = Depends(require("admin", "doctor"))):
     rows = con.execute("SELECT a.ts, u.username, a.action, a.detail FROM audit a LEFT JOIN users u ON u.id=a.user_id "

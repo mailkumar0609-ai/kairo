@@ -20,7 +20,9 @@ No patient data leaves the hospital.
    ```
    It installs everything, creates the data folder, asks for the first admin account, and puts a **Kairo** icon on the desktop.
 4. Double-click **Kairo** on the desktop. The window shows the address for ward tablets (e.g. `http://192.168.1.20:8000`).
-5. Add staff: `.venv\Scripts\python.exe scripts\create_user.py priya --role nurse`
+5. Add nurses and doctors: sign in as the admin and open the **Staff** tab (or run `scripts\create_user.py`).
+
+**Demo on any Windows computer:** double-click `deploy\windows\start-demo.bat`. It opens a fresh demo ICU at http://localhost:8001 with the **Enter as Nurse / Doctor** buttons, separate from real data.
 
 Tip: give the computer a fixed IP address on the hospital network so the tablet address never changes,
 and allow port 8000 in Windows Firewall when Windows asks.

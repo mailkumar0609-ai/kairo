@@ -50,3 +50,14 @@ def test_demo_login_disabled_on_real_install():
 def test_tampered_token_rejected():
     tok = client.post("/api/login", json={"username": "d", "password": "test-pass-123"}).json()["token"]
     assert client.get("/api/me", headers={"Authorization": f"Bearer {tok[:-1]}0"}).status_code == 401
+
+
+def test_admin_creates_nurse_who_can_log_in():
+    db.create_user(srv.con, "boss", "test-pass-123", "admin")
+    A = login("boss")
+    r = client.post("/api/users", headers=A, json={"username": "Priya", "name": "Priya K", "role": "nurse", "password": "nurse-pass-1"})
+    assert r.status_code == 200 and r.json()["username"] == "priya"
+    assert client.post("/api/login", json={"username": "PRIYA", "password": "nurse-pass-1"}).status_code == 200
+    N = login("n")
+    assert client.post("/api/users", headers=N, json={"username": "x", "name": "x", "role": "admin", "password": "12345678"}).status_code == 403
+    assert client.post("/api/users", headers=A, json={"username": "q", "name": "q", "role": "nurse", "password": "short"}).status_code == 422
